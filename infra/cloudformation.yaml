@@ -1,29 +1,29 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "Vista — Infrastructure (SNS, CloudWatch, IAM)"
+Description: "Smokesignal: alert topic, alarms, log group and a user that may only do what the app needs"
 
 Parameters:
-  AlertEmailList:
-    Type: CommaDelimitedList
-    Description: "Comma-separated email addresses for FLAG_FOR_REMOVAL and FLAG_FOR_REVIEW alerts. Example: alice@example.com,bob@example.com"
+  AlertEmail:
+    Type: String
+    Description: "Email address for FLAG_FOR_REMOVAL and FLAG_FOR_REVIEW alerts. Add more later with aws sns subscribe."
     Default: ""
 
 Conditions:
-  HasEmails: !Not [!Equals [!Select [0, !Ref AlertEmailList], ""]]
+  HasEmail: !Not [!Equals [!Ref AlertEmail, ""]]
 
 Resources:
   AlertTopic:
     Type: AWS::SNS::Topic
     Properties:
       TopicName: bedrock-processor-alerts
-      DisplayName: Vista Alerts
+      DisplayName: Smokesignal Alerts
 
-  AlertSubscription0:
+  AlertSubscription:
     Type: AWS::SNS::Subscription
-    Condition: HasEmails
+    Condition: HasEmail
     Properties:
       TopicArn: !Ref AlertTopic
       Protocol: email
-      Endpoint: !Select [0, !Ref AlertEmailList]
+      Endpoint: !Ref AlertEmail
 
   HighFlagRateAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -48,11 +48,6 @@ Resources:
       ManagedPolicyArns:
         - !Ref AppPolicy
 
-  AppAccessKey:
-    Type: AWS::IAM::AccessKey
-    Properties:
-      UserName: !Ref AppUser
-
   AppPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -66,8 +61,9 @@ Resources:
               - bedrock:InvokeModel
               - bedrock:InvokeModelWithResponseStream
             Resource:
-              - !Sub "arn:aws:bedrock:*::foundation-model/*"
-              - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*"
+              - "arn:aws:bedrock:*::foundation-model/amazon.nova-micro-v1:0"
+              - "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0"
+              - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0"
           - Sid: BedrockDiscovery
             Effect: Allow
             Action:
@@ -87,9 +83,14 @@ Resources:
             Action:
               - cloudwatch:PutMetricData
             Resource: "*"
+            Condition:
+              StringEquals:
+                cloudwatch:namespace: BedrockReviewIntel
 
 
-  # ═══ Log Pipeline ═══
+  # Log group and error alarm. The app writes JSON logs to its own output and does not send them
+  # here: point your log shipper (for example the CloudWatch agent) at that output, or the error
+  # alarm has nothing to count.
   AppLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -144,12 +145,9 @@ Outputs:
   SNSTopicArn:
     Description: "SNS Topic ARN — set as SNS_TOPIC_ARN environment variable"
     Value: !Ref AlertTopic
-  AccessKeyId:
-    Description: "Access Key ID — use with aws configure"
-    Value: !Ref AppAccessKey
-  SecretAccessKey:
-    Description: "Secret Access Key — SAVE NOW, cannot retrieve later"
-    Value: !GetAtt AppAccessKey.SecretAccessKey
+  AppUserName:
+    Description: "Create a key for this user with: aws iam create-access-key --user-name <name>"
+    Value: !Ref AppUser
   AppLogGroupName:
     Description: "CloudWatch Log Group — ship app logs here"
     Value: !Ref AppLogGroup

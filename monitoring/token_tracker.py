@@ -8,19 +8,25 @@ CloudWatch metrics published:
   - TokensUsedTotal (daily cumulative)
   - CostUSD (daily cumulative)
   - BudgetUtilizationPct (0-100)
+
+The budget is checked before each call, on what earlier calls really cost. So the last call before
+the cap can pass it by that one call, a fraction of a cent.
 """
 
 import logging
+import os
+import threading
 from datetime import date
+from pathlib import Path
 
-import boto3
+from config import CLOUDWATCH_NAMESPACE, PRICING
+from monitoring import daily_cache
+from monitoring.aws import LazyClient
 
-from config import AWS_REGION, CLOUDWATCH_NAMESPACE, PRICING
-
-logger = logging.getLogger("vista.finops")
+logger = logging.getLogger("smokesignal.finops")
 
 # Daily budget in USD — prevents runaway costs
-DAILY_BUDGET_USD = float(__import__("os").environ.get("DAILY_BUDGET_USD", "1.00"))
+DAILY_BUDGET_USD = float(os.environ.get("DAILY_BUDGET_USD", "1.00"))
 
 
 class BudgetExceededError(Exception):
@@ -29,12 +35,24 @@ class BudgetExceededError(Exception):
 
 
 class TokenTracker:
-    """Tracks token usage, costs, and enforces budget limits."""
+    """Tracks token usage, costs, and enforces budget limits.
 
-    def __init__(self):
+    With remember=True the day's spend is kept on disk, so restarting the server does not hand
+    out a fresh budget.
+    """
+
+    def __init__(self, remember: bool = False):
         self.usage = []
         self._today = date.today()
-        self._cw = boto3.client("cloudwatch", region_name=AWS_REGION)
+        self._remember = remember
+        self._lock = threading.RLock()
+        self._cw = LazyClient("cloudwatch")
+        if remember:
+            self.usage = daily_cache.read_json(self._spend_file()).get("usage", [])
+
+    @staticmethod
+    def _spend_file() -> Path:
+        return daily_cache.CACHE_DIR / f"spend_{date.today().isoformat()}.json"
 
     def _reset_if_new_day(self):
         """Auto-reset on calendar day change."""
@@ -45,6 +63,10 @@ class TokenTracker:
 
     def record(self, model_id: str, input_tokens: int, output_tokens: int) -> float:
         """Record a model invocation and return its cost."""
+        with self._lock:
+            return self._record(model_id, input_tokens, output_tokens)
+
+    def _record(self, model_id: str, input_tokens: int, output_tokens: int) -> float:
         self._reset_if_new_day()
 
         pricing = PRICING.get(model_id, {"input": 0.001, "output": 0.005})
@@ -54,8 +76,10 @@ class TokenTracker:
             "model": model_id,
             "input_tokens": input_tokens,
             "output_tokens": output_tokens,
-            "cost_usd": round(cost, 6),
+            "cost_usd": cost,
         })
+        if self._remember:
+            daily_cache.write_json(self._spend_file(), {"usage": self.usage})
 
         logger.info(f"Token usage: {model_id.split('.')[-1]} | "
                     f"in={input_tokens} out={output_tokens} | "
@@ -77,10 +101,13 @@ class TokenTracker:
 
     @property
     def budget_utilization_pct(self) -> float:
+        if DAILY_BUDGET_USD <= 0:
+            return 100.0
         return min(100.0, (self.total_cost / DAILY_BUDGET_USD) * 100)
 
     def check_budget(self):
         """Raise BudgetExceededError if daily budget is exhausted."""
+        self._reset_if_new_day()
         if self.total_cost >= DAILY_BUDGET_USD:
             raise BudgetExceededError(
                 f"Daily budget of ${DAILY_BUDGET_USD:.2f} exceeded "
@@ -116,4 +143,4 @@ class TokenTracker:
 
 
 # Singleton instance — shared across the application
-tracker = TokenTracker()
+tracker = TokenTracker(remember=True)

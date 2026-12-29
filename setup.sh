@@ -53,7 +53,7 @@ ok "dependencies installed"
 
 info "Verifying imports"
 .venv/bin/python - <<'PYCHECK' || fail "core imports failed"
-import boto3, flask, selenium, tiktoken  # noqa: F401
+import boto3, flask, selenium  # noqa: F401
 from agents import review_fetcher, review_analyzer  # noqa: F401
 from monitoring import logger, token_tracker, daily_cache  # noqa: F401
 print("All imports resolve")
@@ -64,10 +64,9 @@ info "Checking AWS credentials"
 if .venv/bin/python -c "import boto3; boto3.client('sts').get_caller_identity()" >/dev/null 2>&1; then
     ok "AWS credentials found"
 else
-    warn "AWS credentials not configured or invalid."
-    warn "  Configure with: aws configure --profile vista"
-    warn "  Or set: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION"
-    warn "  The app will not work without valid credentials for Bedrock access."
+    warn "No AWS credentials. That is fine for local mode, which needs none:"
+    warn "  .venv/bin/python check.py sample_data/product_reviews_us.json --local"
+    warn "For the AI stages and email alerts: aws configure --profile smokesignal"
 fi
 
 info "Checking Bedrock model access (optional verification)"
@@ -92,25 +91,11 @@ fi
 
 cat <<'DONE'
 
-Setup complete.
+Setup complete. Try it, free and with no AWS account:
 
   source .venv/bin/activate
+  python check.py sample_data/product_reviews_us.json --local
 
-  # Set environment variables
-  export AWS_PROFILE=vista
-  export SNS_TOPIC_ARN=arn:aws:sns:us-east-1:YOUR_ACCOUNT:bedrock-processor-alerts
-
-  # Deploy infrastructure (first time only)
-  aws cloudformation create-stack \
-    --stack-name review-intel-infra \
-    --template-body file://infra/cloudformation.yaml \
-    --parameters ParameterKey=AlertEmailList,ParameterValue="you@example.com" \
-    --capabilities CAPABILITY_IAM \
-    --profile vista
-
-  # Start the server
-  python app.py
-
-  # Open browser: http://localhost:5000
+SETUP.md covers the web page, the AI stages and email alerts.
 
 DONE

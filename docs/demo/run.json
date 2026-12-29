@@ -57,28 +57,35 @@
     "packaging": 1,
     "misleading": 1,
     "disappointment": 1
-   }
+   },
+   "safety_incidents": 1,
+   "unread_reviews": 0
   },
+  "safety_quotes": [
+   "Never went off during CO leak — Had an actual carbon monoxide leak confirmed by fire dept. This detector sat there silently. Dangerous product."
+  ],
   "patterns": [
    "Quality/durability complaints (2 reviews)",
-   "Product safety concerns reported (1 reviews)",
-   "Packaging or delivery issues (1 reviews)",
-   "Product not as described (1 reviews)",
-   "General disappointment / returns (1 reviews)"
+   "Product safety concerns reported (1 review)",
+   "Packaging or delivery issues (1 review)",
+   "Product not as described (1 review)",
+   "General disappointment / returns (1 review)"
   ],
   "assessment": {
    "level": "CRITICAL",
-   "primary_concern": "quality",
-   "positive_observations": "3/8 reviews are positive (avg 2.5★).",
-   "negative_observations": "62% of reviews report serious quality issues.",
-   "reasoning": "62% of reviews contain negative signals. Primary concern: quality. 3/8 reviews are positive (avg 2.5★).",
-   "is_life_safety_risk": false
+   "primary_concern": "safety",
+   "positive_observations": "3/8 reviews report no problem (avg 2.5★).",
+   "negative_observations": "1 review describes a safety incident. 62% of reviews report a problem (most often: quality).",
+   "reasoning": "1 review describes a safety incident. The first: “Never went off during CO leak — Had an actual carbon monoxide leak confirmed by fire dept. This detector sat there silently. Dangerous product.” 62% of reviews report a problem (most often: quality). 3/8 reviews report no problem (avg 2.5★).",
+   "is_life_safety_risk": true,
+   "assessed_by": "rules",
+   "why_rules": "the AI could not be reached or gave an unusable answer"
   },
   "decision": "FLAG_FOR_REMOVAL",
-  "primary_concern": "quality",
+  "primary_concern": "safety",
   "actions_taken": [
    "Email alert sent to review team",
-   "Primary issue: quality"
+   "Primary issue: safety"
   ]
  },
  "Headphones": {
@@ -102,6 +109,86 @@
     "rating": 4,
     "title": "Nice",
     "body": "Good fit for long calls."
+   },
+   {
+    "rating": 4,
+    "title": "Happy",
+    "body": "It fits well and the sound is clear."
+   },
+   {
+    "rating": 5,
+    "title": "Happy",
+    "body": "Good for long calls, and they look great."
+   },
+   {
+    "rating": 5,
+    "title": "Happy",
+    "body": "It fits well and the sound is clear."
+   },
+   {
+    "rating": 4,
+    "title": "Happy",
+    "body": "Good for long calls, and they look great."
+   },
+   {
+    "rating": 5,
+    "title": "Happy",
+    "body": "It fits well and the sound is clear."
+   },
+   {
+    "rating": 5,
+    "title": "Happy",
+    "body": "Good for long calls, and they look great."
+   },
+   {
+    "rating": 4,
+    "title": "Happy",
+    "body": "It fits well and the sound is clear."
+   },
+   {
+    "rating": 5,
+    "title": "Happy",
+    "body": "Good for long calls, and they look great."
+   },
+   {
+    "rating": 5,
+    "title": "Happy",
+    "body": "It fits well and the sound is clear."
+   },
+   {
+    "rating": 4,
+    "title": "Happy",
+    "body": "Good for long calls, and they look great."
+   },
+   {
+    "rating": 5,
+    "title": "Happy",
+    "body": "It fits well and the sound is clear."
+   },
+   {
+    "rating": 5,
+    "title": "Happy",
+    "body": "Good for long calls, and they look great."
+   },
+   {
+    "rating": 4,
+    "title": "Happy",
+    "body": "It fits well and the sound is clear."
+   },
+   {
+    "rating": 5,
+    "title": "Happy",
+    "body": "Good for long calls, and they look great."
+   },
+   {
+    "rating": 5,
+    "title": "Happy",
+    "body": "It fits well and the sound is clear."
+   },
+   {
+    "rating": 4,
+    "title": "Happy",
+    "body": "Good for long calls, and they look great."
    }
   ],
   "product": {
@@ -110,8 +197,8 @@
    "marketplace": "amazon.com"
   },
   "review_stats": {
-   "total": 4,
-   "avg_rating": 4.5,
+   "total": 20,
+   "avg_rating": 4.6,
    "negative_count": 1,
    "category_breakdown": {
     "safety": 1,
@@ -119,18 +206,25 @@
     "packaging": 0,
     "misleading": 0,
     "disappointment": 0
-   }
+   },
+   "safety_incidents": 1,
+   "unread_reviews": 0
   },
+  "safety_quotes": [
+   "Good, with one worry — Lovely sound, but one caught fire while charging."
+  ],
   "patterns": [
-   "Product safety concerns reported (1 reviews)"
+   "Product safety concerns reported (1 review)"
   ],
   "assessment": {
    "level": "HIGH",
    "primary_concern": "safety",
-   "positive_observations": "3/4 reviews are positive (avg 4.5★).",
-   "negative_observations": "25% of reviews report safety problems.",
-   "reasoning": "25% of reviews report issues (primarily: safety). 3/4 reviews are positive (avg 4.5★).",
-   "is_life_safety_risk": true
+   "positive_observations": "19/20 reviews report no problem (avg 4.6★).",
+   "negative_observations": "1 review describes a safety incident.",
+   "reasoning": "1 review describes a safety incident. The first: “Good, with one worry — Lovely sound, but one caught fire while charging.” 19/20 reviews report no problem (avg 4.6★).",
+   "is_life_safety_risk": true,
+   "assessed_by": "rules",
+   "why_rules": "the AI could not be reached or gave an unusable answer"
   },
   "decision": "FLAG_FOR_REVIEW",
   "primary_concern": "safety",
@@ -177,16 +271,21 @@
     "packaging": 0,
     "misleading": 0,
     "disappointment": 0
-   }
+   },
+   "safety_incidents": 0,
+   "unread_reviews": 0
   },
+  "safety_quotes": [],
   "patterns": [],
   "assessment": {
    "level": "LOW",
    "primary_concern": "none",
-   "positive_observations": "4/4 reviews are positive (avg 4.2★).",
-   "negative_observations": "No significant complaints detected in review text.",
-   "reasoning": "Generally positive product. 4/4 reviews are positive (avg 4.2★). No recurring complaint patterns found.",
-   "is_life_safety_risk": false
+   "positive_observations": "4/4 reviews report no problem (avg 4.2★).",
+   "negative_observations": "Few or no complaints detected in review text.",
+   "reasoning": "No sign of a wider problem. 4/4 reviews report no problem (avg 4.2★).",
+   "is_life_safety_risk": false,
+   "assessed_by": "rules",
+   "why_rules": "the AI could not be reached or gave an unusable answer"
   },
   "decision": "APPROVE",
   "primary_concern": "none",

@@ -1,10 +1,14 @@
 """
-config.py — Central configuration for Vista.
+config.py — Central configuration for Smokesignal.
 
 All settings can be overridden via environment variables.
 """
 
 import os
+
+from dotenv import load_dotenv
+
+load_dotenv()  # settings in a .env file; real environment variables win
 
 # ── AWS Region ─────────────────────────────────────────────────────────────────
 AWS_REGION = os.environ.get("AWS_REGION", "us-east-1")
@@ -60,3 +64,12 @@ MARKETPLACES = {
     "SG": "www.amazon.sg",
     "AU": "www.amazon.com.au",
 }
+
+
+def marketplace_code(name: str) -> str | None:
+    """The code for a marketplace given as a code or a domain: "DE" or "amazon.de"."""
+    name = str(name or "").strip()
+    if name.upper() in MARKETPLACES:
+        return name.upper()
+    domain = "www." + name.lower().removeprefix("www.")
+    return next((code for code, known in MARKETPLACES.items() if known == domain), None)

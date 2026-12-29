@@ -44,8 +44,10 @@ jobs:
 
       - name: Verify core imports
         run: |
-          python -c "import boto3, flask, selenium, tiktoken; print('Core imports OK')"
+          python -c "import boto3, flask, selenium; print('Core imports OK')"
           python -c "from agents import review_fetcher, review_analyzer; print('Agent imports OK')"
+          python check.py sample_data/product_reviews_us.json --local
+          python evaluate.py practice
           python -c "from monitoring import logger, token_tracker, daily_cache; print('Monitoring imports OK')"
 
   test-windows:

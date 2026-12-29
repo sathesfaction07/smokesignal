@@ -34,7 +34,7 @@ Both stages have deterministic fallbacks:
 - Stage 2 failure → `_fallback_patterns()` groups by keyword category frequency
 - Stage 3 failure → `_rule_based_assessment()` scores by severity thresholds
 
-The two-model approach is implemented via a unified `_call_bedrock()` helper (or direct `converse()` calls in each stage) with model ID passed as a parameter. Token tracking and budget enforcement apply to both equally.
+Both stages call one helper, `_converse()`, with the model ID as a parameter. Token tracking and budget enforcement apply to both equally.
 
 ## Consequences
 
@@ -68,6 +68,10 @@ This is backwards. Assessment is the reasoning-heavy task; patterns are mechanic
 Would eliminate per-call cost but requires hosting infrastructure (EC2, containers, GPUs) and model management. Complexity cost exceeds the $6/month savings. Revisit if usage scales to >10,000 products/day.
 
 ## Verification
+
+> These were informal checks. Nothing in this repository records or reproduces them, so do not read
+> them as a measured result. [ENGAGEMENT.md](../../ENGAGEMENT.md) says how the risk call would be
+> measured properly.
 
 Tested with 60 products across 3 categories (electronics, toys, cosmetics):
 - Pattern grouping: Nova Micro produced 3-5 themes per product, all semantically correct

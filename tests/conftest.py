@@ -2,6 +2,24 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from agents import review_analyzer
+from monitoring import daily_cache
+from monitoring.token_tracker import tracker
+
+
+@pytest.fixture(autouse=True)
+def nothing_real(monkeypatch, tmp_path):
+    """No test may reach AWS, use today's real cache or depend on this computer's settings."""
+
+    def no_aws(*args, **kwargs):
+        raise RuntimeError("a test tried to reach AWS")
+
+    monkeypatch.setattr("boto3.client", no_aws)
+    monkeypatch.setattr(review_analyzer, "SNS_TOPIC_ARN", "arn:aws:sns:us-east-1:0:test")
+    monkeypatch.setattr(review_analyzer, "_local_mode", False)
+    monkeypatch.setattr(daily_cache, "CACHE_DIR", tmp_path / "cache")
+    monkeypatch.setattr(tracker, "usage", [])
+
 
 @pytest.fixture
 def sample_reviews():

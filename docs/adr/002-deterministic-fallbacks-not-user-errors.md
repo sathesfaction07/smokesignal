@@ -10,7 +10,7 @@ Stages 2 (pattern analysis) and 3 (risk assessment) call Amazon Bedrock. Several
 
 1. **Bedrock service unavailable** — HTTP 503, network timeout
 2. **Model invocation fails** — throttling (HTTP 429), invalid request, malformed response
-3. **Daily budget exceeded** — `check_budget_before_call()` raises `BudgetExceededError`
+3. **Daily budget exceeded** — `check_budget()` raises `BudgetExceededError`
 4. **JSON parsing fails** — LLM returns plain text instead of structured JSON
 
 The naive implementation returns an error to the user: "Analysis failed, try again later." This has asymmetric costs:
@@ -26,54 +26,41 @@ For a product safety tool, the answer matters. Missing a dangerous product (fals
 
 **Every AI stage has a deterministic fallback. Bedrock failures log errors but do not abort the pipeline.**
 
-**Stage 2 fallback (`_fallback_patterns`):**
-Groups reviews by keyword category. If "safety" category has 15 mentions, "quality" has 28, and "packaging" has 5, emit:
-```python
-[
-    {"theme": "Quality issues", "count": 28},
-    {"theme": "Safety concerns", "count": 15},
-    {"theme": "Packaging problems", "count": 5}
-]
-```
+**Stage 2 fallback (`_fallback_patterns`):** counts reviews per category and returns, for example,
+`"Quality/durability complaints (28 reviews)"`. This is cruder than the model's themes ("battery
+overheating"), but usable.
 
-This is cruder than LLM-generated themes ("Battery overheating" vs "Safety concerns"), but it's usable. The action decision in Stage 4 still works — it routes by risk level, not theme specificity.
+**Stage 3 fallback (`_rule_based_assessment`):** uses the level triage set. One review that describes
+an incident means at least HIGH, two mean CRITICAL. Without an incident, the share of reviews that
+complain decides.
 
-**Stage 3 fallback (`_rule_based_assessment`):**
-Scores by triage thresholds:
-- If `severity_score > 4.0` → HIGH
-- If `categories["safety"] > 10` → CRITICAL
-- Else scale by `negative_percentage`: <20% → LOW, 20-50% → MEDIUM, >50% → HIGH
+**The answer says who gave it.** Every result carries `assessed_by` ("ai" or "rules") and
+`why_rules`: local mode, daily budget reached, or the AI could not be reached or gave an unusable
+answer. The web page shows it. A stand-in result is not kept for the day.
 
-Returns:
-```python
-{
-    "risk_level": "HIGH",
-    "primary_concern": "High severity score (4.2) and 15 safety mentions",
-    "reasoning": "Rule-based assessment due to AI unavailability"
-}
-```
-
-This lacks the nuanced reasoning Haiku provides, but it's conservative — it flags borderline products rather than approving them.
-
-**Budget exhaustion also falls back:** When `BudgetExceededError` is raised by `check_budget()`, the broad `except Exception as e:` handlers in both `run_pattern_agent` and `run_safety_agent` catch it and trigger the same deterministic fallbacks used for Bedrock outages. The system degrades gracefully rather than erroring. This means a budget breach is indistinguishable from a Bedrock failure in the console output — both print "[Stage] Model failed (Budget exceeded), using fallback" and return a result. Cost control still works (no further paid API calls occur after the budget is hit), but the pipeline does not halt. This behavior was confirmed by the test suite in `tests/unit/test_fallbacks.py::TestBudgetExceededFallsBackGracefully`.
+**The same rules check the AI.** They set a floor under every AI answer, so the AI cannot wave
+through a review that describes a fire. An answer without one of the four valid levels counts as a
+failure and goes to the fallback.
 
 ## Consequences
 
 **Good**
 - **Budget enforcement prevents runaway costs:** Even though budget exhaustion falls back gracefully, the guard in `check_budget()` still prevents further paid API calls once the daily cap is reached. The first stage to hit the budget uses the fallback; subsequent stages in the same pipeline run (and any future runs until the daily reset) also use fallbacks. No additional AWS charges accrue.
 - **High availability:** Bedrock outages do not kill the service. The pipeline degrades but still delivers value.
-- **Conservative defaults:** Fallbacks over-flag rather than under-flag. False positives (flagging a safe product) are reviewed by humans; false negatives (missing a dangerous product) ship to customers.
-- **Transparent degradation:** Fallback results include `"reasoning": "Rule-based assessment due to AI unavailability"`, so users know when AI was bypassed.
+- **Leans towards caution:** one serious report is enough. People review false alarms; a missed
+  dangerous product reaches customers.
+- **Visible:** the result says that rules answered, and why. A spent budget is logged as a warning, a
+  failed model call as an error.
 - **Testable independently:** Fallback logic is pure Python, easily unit-tested without mocking Bedrock.
 
 **Bad**
-- **Budget exhaustion is indistinguishable from Bedrock outages:** Both trigger the same fallback path with similar console messages. An operator monitoring logs cannot easily tell whether the system degraded due to a cost cap or an AWS service issue. This is an observability gap. Mitigation: the console output does include the exception message (example: "Budget exceeded" vs "ServiceUnavailable"), so careful log parsing can differentiate them, but this is not surfaced in any dashboard or metric.
-- **Silent degradation:** If Bedrock fails at 3 AM and the pipeline switches to fallbacks, the on-call engineer may not notice unless they check logs. Fallback results look similar to AI results in the UI. Mitigation: CloudWatch alarm on ERROR-level logs (Stage 2/3 log Bedrock failures at ERROR).
-- **Fallback accuracy is unverified at scale:** The rule-based assessment has been spot-checked on ~60 products but not rigorously validated against Haiku output. It may mis-classify edge cases. Mitigation: Log every fallback invocation to CloudWatch; review misclassifications weekly.
-- **A misconfiguration looks like a transient failure:** If the model ID is wrong or IAM permissions are missing, *every* request hits the fallback. The user sees plausible results (because fallbacks work) but is unknowingly paying $0 instead of $0.004 per product. The cost savings might mask the problem. Mitigation: Setup script verifies Bedrock access; first successful AI call logs to CloudWatch.
+- **Accuracy is unmeasured on real reviews.** The word rules are checked on invented ones only.
+- **A wrong model ID or missing permission still produces plausible results.** They are marked as the
+  rules' answer, but someone has to look.
+- **The error alarm needs a log shipper.** The app writes JSON logs to its own output.
 
 **Neutral**
-- **Fallbacks are domain logic, not infrastructure:** The keyword grouping and threshold scoring are hardcoded in `review_analyzer.py`. Changing the thresholds requires a code change, not a config tweak. This is acceptable for a demo but would need externalization (config file, database) for a production service.
+- **Fallbacks are domain logic, not infrastructure:** The keyword grouping and threshold scoring are hardcoded in `review_analyzer.py`. Changing the thresholds requires a code change, not a config tweak. That suits a small service with tests; a larger one would keep them in configuration.
 
 ## Alternatives Considered
 
@@ -91,13 +78,8 @@ Requires multi-cloud credentials, adds latency (cold start on failover), and com
 
 ## Verification
 
-Manually tested by:
-1. Disabling AWS credentials → Stage 2 and 3 both hit fallbacks → results still displayed
-2. Mocking `bedrock.converse()` to raise `ClientError` → fallbacks invoked, ERROR logs emitted
-3. Setting `DAILY_BUDGET_USD=0.01` → budget exceeded after 3 products → fallback invoked, results still displayed (confirmed by test suite)
+`tests/unit/test_fallbacks.py`, `tests/unit/test_safety_floor.py` and `tests/unit/test_app.py` cover a
+failed model, a spent budget, an unusable answer and a browser that will not start.
 
-Fallback results were compared to AI results for 20 products:
-- Pattern fallback: themes less specific but categories correct
-- Risk fallback: 18/20 matched AI risk level, 2 were one level higher (conservative, acceptable)
-
-Decision: Acceptable tradeoff — degraded accuracy beats no result.
+An earlier version of this record quoted a comparison of rules and AI on 20 products. Nothing in the
+repository records it, and the rules have changed since, so it has been removed.

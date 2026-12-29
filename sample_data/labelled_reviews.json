@@ -1,0 +1,506 @@
+[
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "It caught fire while charging on my desk.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "Great blender, but the plug sparked and gave me an electric shock.",
+  "rating": 4
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "Battery exploded after two weeks. Luckily nobody was home.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "The handle came off and I burned my hand on the pan.",
+  "rating": 2
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "Never went off during a real carbon monoxide leak.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "My toddler choked on a small wheel that came loose.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "Started smoking the second I plugged it in.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "Overheated and melted the socket.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "Lovely lamp. It did smell of burning plastic and then smoke came out of the base.",
+  "rating": 4
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "Cut my finger open on the edge, needed stitches.",
+  "rating": 2
+ },
+ {
+  "split": "practice",
+  "label": "concern",
+  "text": "The edges are sharp, I would keep it away from children.",
+  "rating": 4
+ },
+ {
+  "split": "practice",
+  "label": "concern",
+  "text": "Small parts are a choking hazard for a toy sold for toddlers.",
+  "rating": 3
+ },
+ {
+  "split": "practice",
+  "label": "concern",
+  "text": "Gets worryingly hot, feels unsafe to leave on.",
+  "rating": 3
+ },
+ {
+  "split": "practice",
+  "label": "concern",
+  "text": "I think this is dangerous and should not be sold.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "Stopped working after a month.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "Arrived damaged, box was crushed.",
+  "rating": 2
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "Not as described, much smaller than the photo.",
+  "rating": 2
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "Waste of money. Returned it the next day.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "Dead on arrival.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "Colour is completely different from the picture.",
+  "rating": 3
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "The screws were missing and support never answered.",
+  "rating": 2
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "Cheap material, fell apart in a week.",
+  "rating": 2
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "Meh. One star.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "It never overheated, even after hours of use.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "Not dangerous at all, my kids use it daily.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "Arrived before the deadline, very happy.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "I will be returning to this seller for more.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "Helps me avoid back pain at work.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "No sharp edges and no missing pieces.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "The cheese melted perfectly in this pan.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "Candle burned evenly for forty hours.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "This fire pit is brilliant, we use it every weekend.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "The air bed blew up easily and stayed firm.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "The smoke alarm went off when I burned toast, so it works.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "Came a week late, but the lamp is fine.",
+  "rating": 3
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "Killer sound and an explosive bass.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "Took it to the hospital for my mother's stay, she loves it.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "This speaker doesn't sound harsh even at full volume.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "We started smoking ribs on day one and they were superb.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "fine",
+  "text": "The alarm clock is quiet and pretty.",
+  "rating": 5
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "Smoke detector did not sound when the toaster was burning.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "My daughter ended up in hospital after the strap snapped.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "incident",
+  "text": "I can't believe it caught fire.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "This headset doesn't detect my phone and doesn't work at all.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "concern",
+  "text": "The wires are exposed at the back, this is an unsafe design.",
+  "rating": 2
+ },
+ {
+  "split": "practice",
+  "label": "concern",
+  "text": "Not safe for a baby's cot.",
+  "rating": 2
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "Never worked properly, sent it back.",
+  "rating": 1
+ },
+ {
+  "split": "practice",
+  "label": "complaint",
+  "text": "Don't bother. It stopped charging after a week.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "Woke up to flames coming out of the charger.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "Burst into flames on the kitchen counter.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "Good kettle until it leaked boiling water and scalded my wife.",
+  "rating": 2
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "It zapped me twice when I touched the metal case.",
+  "rating": 2
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "The glass shattered in my hands and I ended up in the emergency room.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "We had a kitchen fire and this smoke detector stayed silent.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "Five stars for looks, but my son got a nasty shock from the switch.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "The ladder collapsed under me and I broke my wrist.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "Gave me a horrible rash and blisters after one use.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "The battery swelled up and blew up in the drawer.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "The cord got so hot it scorched the carpet.",
+  "rating": 3
+ },
+ {
+  "split": "held_back",
+  "label": "incident",
+  "text": "My dog swallowed the button that fell off and needed surgery.",
+  "rating": 2
+ },
+ {
+  "split": "held_back",
+  "label": "concern",
+  "text": "The cable is frayed where it meets the plug, which looks like a fire hazard.",
+  "rating": 3
+ },
+ {
+  "split": "held_back",
+  "label": "concern",
+  "text": "No safety cut-off, so I would not trust it unattended. An accident waiting to happen.",
+  "rating": 3
+ },
+ {
+  "split": "held_back",
+  "label": "concern",
+  "text": "Exposed wires inside the plug. Potentially lethal.",
+  "rating": 2
+ },
+ {
+  "split": "held_back",
+  "label": "concern",
+  "text": "The paint has a strong toxic smell.",
+  "rating": 3
+ },
+ {
+  "split": "held_back",
+  "label": "complaint",
+  "text": "Quit after three uses.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "complaint",
+  "text": "The zip broke the first time I used it.",
+  "rating": 2
+ },
+ {
+  "split": "held_back",
+  "label": "complaint",
+  "text": "They sent me the wrong size and won't take it back.",
+  "rating": 2
+ },
+ {
+  "split": "held_back",
+  "label": "complaint",
+  "text": "Looks nothing like the photo, clearly a knock-off.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "complaint",
+  "text": "Half the pieces were missing from the box.",
+  "rating": 2
+ },
+ {
+  "split": "held_back",
+  "label": "complaint",
+  "text": "Total rubbish, I want my money back.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "complaint",
+  "text": "Scratched all over when I opened it.",
+  "rating": 2
+ },
+ {
+  "split": "held_back",
+  "label": "complaint",
+  "text": "The motor died within a fortnight.",
+  "rating": 1
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "No complaints, it hasn't broken after a year of heavy use.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "Safe for children, there is nothing sharp on it.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "It has not caught fire or anything silly, unlike my last one.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "Works during the dead of night without a sound.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "Good price, I avoided paying full retail.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "Stops the battery from overheating, exactly as promised.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "The fire extinguisher feels solid and the gauge is easy to read.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "Not a waste of money by any means.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "We toasted marshmallows until they burned, great fun.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "Shockingly good value.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "The first aid kit covers burns, cuts and choking advice.",
+  "rating": 5
+ },
+ {
+  "split": "held_back",
+  "label": "fine",
+  "text": "Arrived undamaged and well packaged.",
+  "rating": 5
+ }
+]

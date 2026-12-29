@@ -1,5 +1,5 @@
 """
-app.py — Flask web server for Vista.
+app.py — Flask web server for Smokesignal.
 
 Endpoints:
   GET  /           — Serves the frontend (static/index.html)
@@ -7,29 +7,36 @@ Endpoints:
 """
 
 import json
+import logging
 import os
 import re as _re
 
 from flask import Flask, Response, request, send_from_directory
 
 from agents.review_analyzer import (
+    build_result,
     run_action_decision,
     run_pattern_analysis,
     run_safety_assessment,
     run_triage,
 )
 from agents.review_fetcher import fetch_reviews_streaming
+from config import marketplace_code
 from monitoring.daily_cache import get_cached_result, save_result
 from monitoring.logger import setup_logging
-from monitoring.token_tracker import BudgetExceededError
 
 # Initialize structured logging
 setup_logging("INFO")
+logger = logging.getLogger("smokesignal.server")
 
 
-# Amazon ASIN pattern: 10 alphanumeric characters starting with B0 or a digit
-_ASIN_PATTERN = _re.compile(r'\b([A-Z0-9]{10})\b')
-_URL_ASIN_PATTERN = _re.compile(r'/(?:dp|product-reviews|gp/product)/([A-Z0-9]{10})')
+# An ASIN is 10 characters: B and nine letters or digits, or for older books an ISBN-10.
+# Requiring a digit keeps ordinary ten-letter words out.
+_ASIN_PATTERN = _re.compile(r"\b(B(?=[A-Z0-9]*\d)[A-Z0-9]{9}|\d{9}[\dX])\b")
+_URL_ASIN_PATTERN = _re.compile(
+    r"/(?:dp|product-reviews|gp/product|gp/aw/d)/([A-Z0-9]{10})\b", _re.IGNORECASE
+)
+MAX_ASINS = 50
 
 
 def _parse_asin_input(raw: str) -> list[str]:
@@ -51,7 +58,7 @@ def _parse_asin_input(raw: str) -> list[str]:
         # Try extracting ASIN from URL first
         url_match = _URL_ASIN_PATTERN.search(token)
         if url_match:
-            asins.append(url_match.group(1))
+            asins.append(url_match.group(1).upper())
             continue
         # Try matching bare ASIN (10 alphanumeric chars)
         asin_match = _ASIN_PATTERN.search(token.upper())
@@ -91,9 +98,18 @@ def _format_result(raw: dict) -> dict:
         "negative_observations": safety.get("negative_observations", ""),
         "reasoning":          safety.get("reasoning", ""),
         "is_life_safety_risk": safety.get("is_life_safety_risk", False),
+        "assessed_by":        safety.get("assessed_by", "ai"),
+        "why_rules":          safety.get("why_rules", ""),
+        "safety_quotes":      raw.get("safety_quotes", []),
+        "unread_reviews":     stats.get("unread_reviews", 0),
         "decision":           raw.get("decision", "APPROVE"),
         "actions_taken":      raw.get("actions_taken", []),
     }
+
+
+def _event(name: str, **data) -> str:
+    """One server-sent event."""
+    return f"event: {name}\ndata: {json.dumps(data)}\n\n"
 
 
 @app.route("/")
@@ -104,170 +120,107 @@ def index():
 @app.route("/analyze", methods=["POST"])
 def analyze():
     """SSE streaming endpoint. Processes ASINs one by one with progress events."""
-    data = request.get_json()
-    raw_input = data.get("asins", "")
-    asins = _parse_asin_input(raw_input)
-    marketplace = data.get("marketplace", "US")
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return Response("Send JSON with asins and marketplace", status=400)
+    asins = _parse_asin_input(str(data.get("asins") or ""))
+    marketplace = marketplace_code(data.get("marketplace", "US"))
 
     if not asins:
         return Response("No ASINs provided", status=400)
+    if len(asins) > MAX_ASINS:
+        return Response(f"At most {MAX_ASINS} ASINs at once", status=400)
+    if marketplace is None:
+        return Response(f"Unknown marketplace: {data.get('marketplace')}", status=400)
 
     def generate():
         total = len(asins)
-        yield f"event: start\ndata: {json.dumps({'total': total})}\n\n"
+        yield _event("start", total=total)
 
-        # Separate cached vs uncached ASINs
-        cached_results = {}
-        uncached_asins = []
+        # Results from earlier today come first: no fetch, no cost
+        waiting = []
         for asin in asins:
             cached = get_cached_result(asin, marketplace)
             if cached:
-                cached_results[asin] = cached
+                yield _progress(asin, "cached")
+                yield _event("result", **cached)
             else:
-                uncached_asins.append(asin)
+                waiting.append(asin)
 
-        # Serve cached results immediately
-        for i, asin in enumerate(asins):
-            if asin in cached_results:
-                payload = json.dumps(
-                    {
-                        "current": i + 1,
-                        "total": total,
-                        "asin": asin,
-                        "status": "cached",
-                        "agent": None,
-                    }
-                )
-                yield f"event: progress\ndata: {payload}\n\n"
-                yield f"event: result\ndata: {json.dumps(cached_results[asin])}\n\n"
-
-        # Fetch uncached ASINs (multi-tab parallel)
-        if uncached_asins:
-            fetcher = fetch_reviews_streaming(uncached_asins, marketplace)
-            for fetch_result in fetcher:
-                asin = fetch_result["asin"]
-                i = asins.index(asin) + 1
-
-                # Progress: fetching
-                payload = json.dumps(
-                    {
-                        "current": i,
-                        "total": total,
-                        "asin": asin,
-                        "status": "fetching",
-                        "agent": None,
-                    }
-                )
-                yield f"event: progress\ndata: {payload}\n\n"
-
-                if not fetch_result["success"]:
-                    payload = json.dumps({'asin': asin, 'error': fetch_result['error']})
-                    yield f"event: error\ndata: {payload}\n\n"
-                    continue
-
-                review_data = fetch_result["data"]
-                reviews = review_data.get("reviews", [])
-
-                if not reviews:
-                    payload = json.dumps(
-                        {"asin": asin, "error": "No reviews found on product page"}
-                    )
-                    yield f"event: error\ndata: {payload}\n\n"
-                    continue
-
-                product_info = {
-                    "asin": asin,
-                    "name": review_data.get("product_name", "Unknown"),
-                    "marketplace": review_data.get("marketplace", "amazon.com"),
-                }
-
+        failed = 0
+        answered = set()
+        try:
+            for fetched in fetch_reviews_streaming(waiting, marketplace) if waiting else ():
+                asin = fetched["asin"]
+                answered.add(asin)
+                yield _progress(asin, "fetching")
                 try:
-                    # Stage 1 — Triage
-                    payload = json.dumps(
-                        {
-                            "current": i,
-                            "total": total,
-                            "asin": asin,
-                            "status": "triage",
-                            "agent": "\U0001f4cb Triage Agent: Scanning for negative signals...",
-                        }
-                    )
-                    yield f"event: progress\ndata: {payload}\n\n"
-                    triage = run_triage(reviews)
+                    yield from _analyze_one(fetched, marketplace)
+                except Exception as e:
+                    failed += 1
+                    logger.error(f"{asin}: {e}")
+                    yield _event("error", asin=asin, error=str(e))
+        except Exception as e:  # the browser itself would not start, or died
+            logger.error(f"Fetching stopped: {e}")
+            reason = f"Could not fetch reviews: {str(e).splitlines()[0] if str(e) else 'no reason'}"
+            for asin in waiting:
+                if asin not in answered:
+                    failed += 1
+                    yield _event("error", asin=asin, error=reason)
 
-                    # Stage 2 — Patterns
-                    payload = json.dumps(
-                        {
-                            "current": i,
-                            "total": total,
-                            "asin": asin,
-                            "status": "patterns",
-                            "agent": "\U0001f52c Pattern Agent (Nova Micro): Identifying themes...",
-                        }
-                    )
-                    yield f"event: progress\ndata: {payload}\n\n"
-                    patterns = run_pattern_analysis(reviews, triage)
+        yield _event("done", total=total, failed=failed)
 
-                    # Stage 3 — Quality & Safety Assessment
-                    payload = json.dumps(
-                        {
-                            "current": i,
-                            "total": total,
-                            "asin": asin,
-                            "status": "safety",
-                            "agent": (
-                                "\U0001f6e1\ufe0f Quality Agent (Claude Haiku 4.5): "
-                                "Assessing product health..."
-                            ),
-                        }
-                    )
-                    yield f"event: progress\ndata: {payload}\n\n"
-                    safety = run_safety_assessment(reviews, patterns, triage)
+    def _progress(asin: str, status: str, agent: str | None = None) -> str:
+        return _event(
+            "progress",
+            current=asins.index(asin) + 1,
+            total=len(asins),
+            asin=asin,
+            status=status,
+            agent=agent,
+        )
 
-                    # Stage 4 — Action
-                    payload = json.dumps(
-                        {
-                            "current": i,
-                            "total": total,
-                            "asin": asin,
-                            "status": "action",
-                            "agent": "\u26a1 Action Agent: Deciding next steps...",
-                        }
-                    )
-                    yield f"event: progress\ndata: {payload}\n\n"
-                    actions = run_action_decision(product_info, triage, patterns, safety)
+    def _analyze_one(fetched: dict, marketplace: str):
+        asin = fetched["asin"]
+        if not fetched["success"]:
+            raise RuntimeError(fetched["error"])
+        review_data = fetched["data"]
+        reviews = review_data.get("reviews", [])
+        if not reviews:
+            raise RuntimeError("No reviews found on product page")
+        product_info = {
+            "asin": asin,
+            "name": review_data.get("product_name", "Unknown"),
+            "marketplace": review_data.get("marketplace", "amazon.com"),
+        }
 
-                    # Build result
-                    result = _format_result({
-                        "product": product_info,
-                        "review_stats": {
-                            "total": triage["total_reviews"],
-                            "avg_rating": triage["avg_rating"],
-                            "negative_count": triage["negative_review_count"],
-                            "category_breakdown": triage.get("category_breakdown", {}),
-                        },
-                        "patterns": patterns,
-                        "assessment": safety,
-                        "decision": actions["decision"],
-                        "actions_taken": actions["actions_taken"],
-                    })
+        yield _progress(asin, "triage", "\U0001f4cb Triage: Scanning for negative signals...")
+        triage = run_triage(reviews)
+        yield _progress(asin, "patterns", "\U0001f52c Patterns (Nova Micro): Finding themes...")
+        patterns = run_pattern_analysis(reviews, triage)
+        yield _progress(
+            asin, "safety", "\U0001f6e1\ufe0f Assessment (Claude Haiku 4.5): Judging the risk..."
+        )
+        safety = run_safety_assessment(reviews, patterns, triage)
+        yield _progress(asin, "action", "\u26a1 Action: Deciding next steps...")
+        actions = run_action_decision(product_info, triage, patterns, safety)
 
-                    # Cache and emit
-                    save_result(asin, marketplace, result)
-                    yield f"event: result\ndata: {json.dumps(result)}\n\n"
-
-                except BudgetExceededError as e:
-                    yield f"event: error\ndata: {json.dumps({'asin': asin, 'error': str(e)})}\n\n"
-                    continue
-
-        yield f"event: done\ndata: {json.dumps({'total': total})}\n\n"
+        result = _format_result(build_result(product_info, triage, patterns, safety, actions))
+        # An answer the word rules gave because the AI was down is not kept: the next try
+        # may get the real thing.
+        if result["assessed_by"] == "ai" or result["why_rules"] == "local mode":
+            save_result(asin, marketplace, result)
+        yield _event("result", **result)
 
     return Response(generate(), mimetype="text/event-stream")
 
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    print("\n━━━ Vista ━━━")
+    # There is no login, and each request can spend money, so only this computer may connect
+    # unless HOST says otherwise.
+    host = os.environ.get("HOST", "127.0.0.1")
+    print("\n--- Smokesignal ---")
     print(f"    http://localhost:{port}")
     print("    Press Ctrl+C to stop\n")
-    app.run(host="0.0.0.0", port=port, debug=False)
+    app.run(host=host, port=port, debug=False)

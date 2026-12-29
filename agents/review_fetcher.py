@@ -6,6 +6,7 @@ Includes graceful browser cleanup on unexpected termination.
 """
 
 import atexit
+import re
 import signal
 import sys
 import weakref
@@ -38,15 +39,14 @@ def _cleanup_all_drivers():
 # Register cleanup for normal exit
 atexit.register(_cleanup_all_drivers)
 
-# Register cleanup for SIGTERM/SIGINT
+# Register cleanup for SIGTERM. Ctrl+C needs nothing: it raises KeyboardInterrupt, then atexit runs.
 def _signal_handler(signum, frame):
     _cleanup_all_drivers()
-    sys.exit(0)
+    sys.exit(128 + signum)
 
 
 try:
     signal.signal(signal.SIGTERM, _signal_handler)
-    signal.signal(signal.SIGINT, _signal_handler)
 except (OSError, ValueError):
     pass  # Signals can't be set in non-main threads
 
@@ -61,10 +61,6 @@ def _create_driver():
     options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
-    options.add_argument(
-        "user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
-    )
     # Speed: don't wait for every asset — DOM-interactive is enough for
     # our selectors, and images are never needed for text extraction.
     options.page_load_strategy = "eager"
@@ -80,6 +76,24 @@ def _create_driver():
 # Extraction helpers
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _stars(text: str) -> float | None:
+    """The rating in "4.5 out of 5 stars", "4,5 von 5 Sternen" or "5つ星のうち4.5"."""
+    numbers = [float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", text or "")]
+    if text and re.match(r"\s*5つ星", text):
+        numbers = numbers[1:]
+    return numbers[0] if numbers and 0 < numbers[0] <= 5 else None
+
+
+def _whole_number(text: str) -> int:
+    """The count in "1,234 ratings", "1.234 Bewertungen" or "1 234 évaluations"."""
+    match = re.search(r"\d[\d.,\s\u00a0\u202f]*", text or "")
+    return int(re.sub(r"\D", "", match.group())) if match else 0
+
+
+def _product_url(domain: str, asin: str) -> str:
+    return f"https://{domain}/dp/{asin}"
+
+
 def _extract_product_info(driver, asin):
     """Extract product name, rating, and review count from the page."""
     info = {"name": "Unknown Product", "rating": 0.0, "review_count": 0, "category": "Unknown"}
@@ -92,18 +106,17 @@ def _extract_product_info(driver, asin):
 
     try:
         rating_el = driver.find_element(By.CSS_SELECTOR, "span[data-hook='rating-out-of-text']")
-        info["rating"] = float(rating_el.text.split()[0])
+        info["rating"] = _stars(rating_el.text) or 0.0
     except Exception:
         try:
             rating_el = driver.find_element(By.CSS_SELECTOR, "i.a-icon-star span.a-icon-alt")
-            info["rating"] = float(rating_el.get_attribute("textContent").split()[0])
+            info["rating"] = _stars(rating_el.get_attribute("textContent")) or 0.0
         except Exception:
             pass
 
     try:
         count_el = driver.find_element(By.ID, "acrCustomerReviewCount")
-        text = count_el.text.replace(",", "").split()[0]
-        info["review_count"] = int(text)
+        info["review_count"] = _whole_number(count_el.text)
     except Exception:
         pass
 
@@ -120,7 +133,7 @@ def _extract_reviews(driver):
     """Extract review divs from the product page (/dp/ or /product-reviews/)."""
     reviews = []
     try:
-        review_divs = driver.find_elements(By.CSS_SELECTOR, "div[data-hook='review']")
+        review_divs = driver.find_elements(By.CSS_SELECTOR, "[data-hook='review']")
         for div in review_divs[:20]:  # Cap at 20 reviews
             review = {}
             # Title: multiple selector patterns for /dp/ vs /product-reviews/ pages
@@ -161,11 +174,11 @@ def _extract_reviews(driver):
                     "i[data-hook='cmps-review-star-rating'] span"
                 )
                 if rating_els:
-                    review["rating"] = float(rating_els[0].get_attribute("textContent").split()[0])
+                    review["rating"] = _stars(rating_els[0].get_attribute("textContent"))
                 else:
-                    review["rating"] = 0.0
+                    review["rating"] = None
             except Exception:
-                review["rating"] = 0.0
+                review["rating"] = None
             if review.get("title") or review.get("body"):
                 reviews.append(review)
     except Exception:
@@ -174,152 +187,75 @@ def _extract_reviews(driver):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Single ASIN fetch
+# Reading one product page
 # ─────────────────────────────────────────────────────────────────────────────
 
-def fetch_reviews(asin: str, marketplace: str = "US") -> dict:
-    """Fetch reviews for a single ASIN. Returns a result dict."""
-    domain = MARKETPLACES.get(marketplace, MARKETPLACES["US"])
-    url = f"https://{domain}/dp/{asin}"
-    driver = _create_driver()
-
+def _read_page(driver, asin: str, domain: str, marketplace: str) -> dict:
+    """Wait for the product page in the current tab, then read the product and its reviews."""
     try:
-        driver.get(url)
-        try:
-            WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located(
-                    (By.CSS_SELECTOR, "div[data-hook='review'], #productTitle")
-                )
+        WebDriverWait(driver, 10).until(
+            EC.presence_of_element_located(
+                (By.CSS_SELECTOR, "[data-hook='review'], #productTitle")
             )
-        except TimeoutException:
-            pass
+        )
+    except TimeoutException:
+        pass
 
-        product_info = _extract_product_info(driver, asin)
-        reviews = _extract_reviews(driver)
-
-        return {
-            "marketplace": domain.replace("www.", ""),
-            "marketplace_domain": domain.replace("www.", ""),
-            "region": marketplace,
-            "asin": asin,
-            "product_name": product_info["name"],
-            "category": product_info.get("category", "Unknown"),
-            "average_rating": product_info["rating"],
-            "total_reviews": product_info["review_count"],
-            "reviews": reviews,
-        }
-    finally:
-        driver.quit()
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Batch fetch (all tabs at once)
-# ─────────────────────────────────────────────────────────────────────────────
-
-def fetch_reviews_batch(asins: list, marketplace: str = "US") -> list:
-    """
-    Fetch reviews for MULTIPLE ASINs using a single browser with multiple tabs.
-    All tabs load in parallel — significantly faster than sequential.
-    """
-    domain = MARKETPLACES.get(marketplace, MARKETPLACES["US"])
-    driver = _create_driver()
-    results = []
-
-    try:
-        # Open all tabs in parallel
-        for i, asin in enumerate(asins):
-            url = f"https://{domain}/dp/{asin}"
-            if i == 0:
-                driver.get(url)
-            else:
-                driver.execute_script(f"window.open('{url}')")
-
-        # Wait for tabs to become usable
-        handles = driver.window_handles
-        for i, (asin, handle) in enumerate(zip(asins, handles)):
-            driver.switch_to.window(handle)
-            try:
-                WebDriverWait(driver, 10 if i == 0 else 3).until(
-                    EC.presence_of_element_located(
-                        (By.CSS_SELECTOR, "div[data-hook='review'], #productTitle")
-                    )
-                )
-            except TimeoutException:
-                pass
-
-            product_info = _extract_product_info(driver, asin)
-            reviews = _extract_reviews(driver)
-
-            results.append({
-                "marketplace": domain.replace("www.", ""),
-                "marketplace_domain": domain.replace("www.", ""),
-                "region": marketplace,
-                "asin": asin,
-                "product_name": product_info["name"],
-                "category": product_info.get("category", "Unknown"),
-                "average_rating": product_info["rating"],
-                "total_reviews": product_info["review_count"],
-                "reviews": reviews,
-            })
-    finally:
-        driver.quit()
-
-    return results
+    product_info = _extract_product_info(driver, asin)
+    return {
+        "marketplace": domain.removeprefix("www."),
+        "marketplace_domain": domain.removeprefix("www."),
+        "region": marketplace,
+        "asin": asin,
+        "product_name": product_info["name"],
+        "category": product_info["category"],
+        "average_rating": product_info["rating"],
+        "total_reviews": product_info["review_count"],
+        "reviews": _extract_reviews(driver),
+    }
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Streaming fetch (generator — opens all tabs, yields results one by one)
 # ─────────────────────────────────────────────────────────────────────────────
 
+TABS_AT_ONCE = 10
+
+
+def _open_tabs(driver, domain: str, asins: list) -> dict:
+    """Open one tab per ASIN and return which tab holds which, noted as each one opens."""
+    tabs = {}
+    for asin in asins:
+        driver.switch_to.new_window("tab")
+        tabs[asin] = driver.current_window_handle
+        driver.execute_script("window.location.href = arguments[0]", _product_url(domain, asin))
+    return tabs
+
+
 def fetch_reviews_streaming(asins: list, marketplace: str = "US"):
     """
-    Generator: opens all tabs at once, then yields results one by one.
-    Used by the SSE streaming endpoint for real-time UI updates.
+    Generator: opens a tab per ASIN, ten at a time, then yields results one by one.
+    Used by the SSE streaming endpoint for real-time UI updates. A page that cannot be read
+    yields an error for that ASIN and the rest carry on.
     """
-    domain = MARKETPLACES.get(marketplace, MARKETPLACES["US"])
+    domain = MARKETPLACES[marketplace]
     driver = _create_driver()
 
     try:
-        # Open all tabs in parallel
-        for i, asin in enumerate(asins):
-            url = f"https://{domain}/dp/{asin}"
-            if i == 0:
-                driver.get(url)
-            else:
-                driver.execute_script(f"window.open('{url}')")
-
-        # Wait for first tab, then extract from each
-        handles = driver.window_handles
-        for i, (asin, handle) in enumerate(zip(asins, handles)):
-            driver.switch_to.window(handle)
-            try:
-                WebDriverWait(driver, 10 if i == 0 else 3).until(
-                    EC.presence_of_element_located(
-                        (By.CSS_SELECTOR, "div[data-hook='review'], #productTitle")
-                    )
-                )
-            except TimeoutException:
-                pass
-
-            try:
-                product_info = _extract_product_info(driver, asin)
-                reviews = _extract_reviews(driver)
-                yield {
-                    "asin": asin,
-                    "success": True,
-                    "data": {
-                        "marketplace": domain.replace("www.", ""),
-                        "marketplace_domain": domain.replace("www.", ""),
-                        "region": marketplace,
+        for start in range(0, len(asins), TABS_AT_ONCE):
+            tabs = _open_tabs(driver, domain, asins[start : start + TABS_AT_ONCE])
+            for asin, handle in tabs.items():
+                try:
+                    driver.switch_to.window(handle)
+                    yield {
                         "asin": asin,
-                        "product_name": product_info["name"],
-                        "category": product_info.get("category", "Unknown"),
-                        "average_rating": product_info["rating"],
-                        "total_reviews": product_info["review_count"],
-                        "reviews": reviews,
-                    },
-                }
-            except Exception as e:
-                yield {"asin": asin, "success": False, "error": str(e)}
+                        "success": True,
+                        "data": _read_page(driver, asin, domain, marketplace),
+                    }
+                    driver.close()
+                except Exception as e:
+                    yield {"asin": asin, "success": False, "error": str(e).split("\n")[0]}
+            if driver.window_handles:
+                driver.switch_to.window(driver.window_handles[0])
     finally:
         driver.quit()

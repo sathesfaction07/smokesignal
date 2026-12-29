@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vista</title>
+  <title>Smokesignal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -46,7 +46,7 @@
           <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zm6-4a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zm6-3a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/>
         </svg>
       </div>
-      <h1 class="text-white text-lg font-semibold tracking-tight">Vista</h1>
+      <h1 class="text-white text-lg font-semibold tracking-tight">Smokesignal</h1>
     </nav>
   </header>
 
@@ -75,7 +75,7 @@
           <span id="chk-patterns" class="hidden ml-auto text-green-600 font-bold text-sm">✓</span>
         </div>
         <h3 class="text-sm font-semibold text-amazon-navy mb-1">Patterns</h3>
-        <p class="text-xs text-gray-500 leading-relaxed">Groups similar complaints into recurring themes using AI</p>
+        <p class="text-xs text-gray-500 leading-relaxed">Groups similar complaints into recurring themes, using AI when it is available</p>
       </div>
 
       <div id="strip-safety" class="bg-white rounded-xl border-2 border-gray-200 p-4 shadow-card transition-all duration-300">
@@ -86,7 +86,7 @@
           <span id="chk-safety" class="hidden ml-auto text-green-600 font-bold text-sm">✓</span>
         </div>
         <h3 class="text-sm font-semibold text-amazon-navy mb-1">Assess</h3>
-        <p class="text-xs text-gray-500 leading-relaxed">AI evaluates overall product health and assigns a risk level</p>
+        <p class="text-xs text-gray-500 leading-relaxed">Assigns a risk level, using AI when it is available. One report of a fire or injury always counts</p>
       </div>
 
       <div id="strip-action" class="bg-white rounded-xl border-2 border-gray-200 p-4 shadow-card transition-all duration-300">
@@ -187,7 +187,7 @@
 
   <!-- ═══════════════════ FOOTER ═══════════════════ -->
   <footer class="mt-auto bg-amazon-navy text-gray-500 text-xs text-center py-3 px-4">
-    Vista &mdash; Internal Use Only &mdash; &copy; 2025 Amazon
+    Smokesignal &mdash; a portfolio project, not connected with Amazon
   </footer>
 
   <!-- ═══════════════════ SCRIPTS ═══════════════════ -->
@@ -216,17 +216,18 @@
       appearance: '✨', description: '❗', listing: '❗',
     };
 
+    // How far through one product each stage is
+    const STAGE_DONE = { fetching: 0.1, triage: 0.2, patterns: 0.4, safety: 0.7, action: 0.9, cached: 1 };
+
     // Ordered pipeline steps
     const STRIP_ORDER = ['strip-triage', 'strip-patterns', 'strip-safety', 'strip-action'];
 
-    // Agent name → strip card ID  (case-insensitive after .toLowerCase())
+    // Stage name sent by the server → strip card ID
     const AGENT_MAP = {
-      triage: 'strip-triage', triaging: 'strip-triage',
-      pattern: 'strip-patterns', patterns: 'strip-patterns',
-      grouping: 'strip-patterns', cluster: 'strip-patterns',
-      assess: 'strip-safety', assessment: 'strip-safety',
-      risk: 'strip-safety', evaluate: 'strip-safety', evaluating: 'strip-safety',
-      action: 'strip-action', decision: 'strip-action',
+      triage: 'strip-triage',
+      patterns: 'strip-patterns',
+      safety: 'strip-safety',
+      action: 'strip-action',
     };
 
     /* ──────────────────────────────────────────────────────────────
@@ -361,7 +362,7 @@
       const ds        = getDecisionStyle(r.decision);
 
       /* category pills */
-      const catPills = normalizeCategories(r.categories).map(c => {
+      const catPills = normalizeCategories(r.category_breakdown).filter(c => c.count !== 0).map(c => {
         const countPart = c.count != null
           ? ` <span class="opacity-60 ml-0.5">(${escHtml(c.count)})</span>` : '';
         return `<span class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 whitespace-nowrap">`
@@ -378,7 +379,7 @@
       /* action list items */
       const actionItems = (Array.isArray(r.actions_taken) ? r.actions_taken : []).map(a =>
         `<li class="flex gap-2 items-start text-sm text-gray-600">`
-       + `<span class="text-green-500 font-bold flex-shrink-0 mt-0.5">✓</span>`
+       + `<span class="text-gray-400 font-bold flex-shrink-0 mt-0.5">›</span>`
        + `<span>${escHtml(a)}</span></li>`
       ).join('');
 
@@ -423,6 +424,13 @@
     <div class="flex flex-wrap gap-2">${catPills}</div>
   </div>` : ''}
 
+  ${(r.safety_quotes || []).length ? `
+  <!-- What reviewers said, word for word -->
+  <div class="mb-5">
+    <h4 class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-2">Safety reports, word for word</h4>
+    <ul class="space-y-1.5">${r.safety_quotes.map(q => `<li class="text-sm text-gray-700 border-l-2 border-red-300 pl-3">${escHtml(q)}</li>`).join('')}</ul>
+  </div>` : ''}
+
   ${patternItems ? `
   <!-- Recurring Patterns -->
   <div class="mb-5">
@@ -433,7 +441,7 @@
   ${(r.positive_observations || r.negative_observations || r.reasoning) ? `
   <!-- AI Observations & Reasoning -->
   <div class="mb-5">
-    <h4 class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-2">AI Assessment</h4>
+    <h4 class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-2">${r.assessed_by === 'ai' ? 'AI Assessment' : `Assessed by the word rules, not AI (${escHtml(r.why_rules)})`}</h4>
     <div class="bg-gray-50 border border-gray-100 rounded-lg p-4 text-sm leading-relaxed space-y-2">
       ${r.positive_observations ? `<p class="text-green-700"><strong>✅ Positive:</strong> ${escHtml(r.positive_observations)}</p>` : ''}
       ${r.negative_observations ? `<p class="text-red-700"><strong>⚠️ Negative:</strong> ${escHtml(r.negative_observations)}</p>` : ''}
@@ -526,10 +534,10 @@
           const cur = Number(data.current || 0);
           const tot = Number(data.total   || 1);
           const msg = data.status
-            ? (data.asin ? `[${data.asin}] ${data.status}` : data.status)
+            ? `[${data.asin}] ${data.agent || data.status}`
             : 'Processing…';
-          updateProgress(cur, tot, msg);
-          if (data.agent) setPipelineStripState(data.agent);
+          updateProgress(cur - 1 + (STAGE_DONE[data.status] ?? 0), tot, msg);
+          setPipelineStripState(data.status);
           break;
         }
 
@@ -557,7 +565,7 @@
         case 'done': {
           const total = Number(data.total || 0);
           updateProgress(total, Math.max(total, 1),
-            `Complete — ${total} ASIN${total !== 1 ? 's' : ''} analyzed`);
+            `Complete — ${total - (data.failed || 0)} of ${total} analyzed`);
           resetPipelineStrip();
           setFormDisabled(false);
           setTimeout(() => document.getElementById('progress-section').classList.add('hidden'), 2500);

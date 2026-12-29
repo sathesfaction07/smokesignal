@@ -1,35 +1,35 @@
 """
-agents/strands_agent.py — Bedrock AgentCore via Strands SDK.
+agents/strands_agent.py — The assessment stage again, as an agent that picks its own tools.
 
-Demonstrates proper AgentCore patterns:
-  - Agent with system prompt and model configuration
-  - Tool definitions with @tool decorator
-  - Structured output parsing
-  - Conversation lifecycle management
+A separate example, not part of the pipeline. It uses the Strands Agents SDK with a model on
+Amazon Bedrock: a system prompt, two tools, and a loop in which the model decides which tool to
+call. It does not use the Bedrock AgentCore service.
 
-This module wraps the Assessment (Stage 3) in a proper AgentCore agent,
-showing how agents orchestrate tool use for complex reasoning.
+Run it from the project folder: python -m agents.strands_agent   (needs AWS; costs a fraction of
+a cent). Without AWS it says so and shows the word rules' answer instead.
 """
 
 import json
 import logging
 import re
+import sys
+from pathlib import Path
 
-from strands import Agent
+from strands import Agent, tool
 from strands.models.bedrock import BedrockModel
 
+from agents.review_analyzer import (
+    CRITICAL_THRESHOLD,
+    HIGH_THRESHOLD,
+    LEVELS,
+    WARNING_THRESHOLD,
+    _apply_safety_floor,
+    _rule_based_assessment,
+    run_triage,
+)
 from config import AWS_REGION, MODEL_ID_AGENT
 
-logger = logging.getLogger("vista.agentcore")
-
-# ─── Model Configuration ──────────────────────────────────────────────────────
-# BedrockModel wraps the Converse API with AgentCore lifecycle management
-_bedrock_model = BedrockModel(
-    model_id=MODEL_ID_AGENT,
-    region_name=AWS_REGION,
-    max_tokens=512,
-    temperature=0.1,
-)
+logger = logging.getLogger("smokesignal.agent")
 
 # ─── System Prompt ────────────────────────────────────────────────────────────
 _ASSESSMENT_SYSTEM_PROMPT = """You are a product quality assessment agent for Amazon marketplace.
@@ -56,8 +56,9 @@ Always provide your final answer as JSON:
 
 # ─── Tool Definitions ─────────────────────────────────────────────────────────
 # Tools give the agent structured capabilities beyond free-form text generation.
-# AgentCore orchestrates when to call which tool based on the system prompt.
+# The model decides when to call which tool based on the system prompt.
 
+@tool
 def classify_risk_level(negative_pct: float, total_reviews: int) -> dict:
     """Classify product risk level based on negative review percentage.
 
@@ -68,13 +69,13 @@ def classify_risk_level(negative_pct: float, total_reviews: int) -> dict:
     Returns:
         Risk classification with confidence score
     """
-    if negative_pct >= 0.40:
+    if negative_pct >= CRITICAL_THRESHOLD:
         level = "CRITICAL"
         confidence = min(0.95, 0.7 + (negative_pct - 0.40))
-    elif negative_pct >= 0.25:
+    elif negative_pct >= HIGH_THRESHOLD:
         level = "HIGH"
         confidence = min(0.90, 0.6 + (negative_pct - 0.25) * 2)
-    elif negative_pct >= 0.15:
+    elif negative_pct >= WARNING_THRESHOLD:
         level = "MEDIUM"
         confidence = min(0.80, 0.5 + (negative_pct - 0.15) * 2)
     else:
@@ -92,6 +93,7 @@ def classify_risk_level(negative_pct: float, total_reviews: int) -> dict:
     }
 
 
+@tool
 def check_safety_keywords(top_concern: str, category_counts: dict) -> dict:
     """Check if the product has life-safety implications.
 
@@ -118,36 +120,32 @@ def check_safety_keywords(top_concern: str, category_counts: dict) -> dict:
     }
 
 
-# ─── Agent Instance ───────────────────────────────────────────────────────────
-# The Agent combines model + system prompt + tools into an orchestration unit.
-# AgentCore handles the tool-use loop automatically.
+# ─── The agent ────────────────────────────────────────────────────────────────
+def build_agent(model=None) -> Agent:
+    """Model, system prompt and tools in one unit. Strands runs the tool-calling loop."""
+    return Agent(
+        model=model
+        or BedrockModel(
+            model_id=MODEL_ID_AGENT, region_name=AWS_REGION, max_tokens=512, temperature=0.1
+        ),
+        system_prompt=_ASSESSMENT_SYSTEM_PROMPT,
+        tools=[classify_risk_level, check_safety_keywords],
+        callback_handler=None,
+    )
 
-assessment_agent = Agent(
-    model=_bedrock_model,
-    system_prompt=_ASSESSMENT_SYSTEM_PROMPT,
-    tools=[classify_risk_level, check_safety_keywords],
-)
 
-
-# ─── Public API ───────────────────────────────────────────────────────────────
-
-def run_agentcore_assessment(triage: dict, patterns: list) -> dict:
+def run_agent_assessment(triage: dict, patterns: list, agent: Agent | None = None) -> dict:
     """
-    Run the Assessment stage using Bedrock AgentCore (Strands SDK).
-
-    This is the AgentCore equivalent of run_safety_agent() in review_analyzer.py.
-    The agent autonomously decides which tools to call and in what order.
+    The agent's version of run_safety_agent() in review_analyzer.py.
 
     Args:
         triage: Output from Stage 1 (keyword scan results)
         patterns: Output from Stage 2 (recurring themes)
+        agent: An agent from build_agent(); one on Bedrock is built if left out
 
     Returns:
-        Assessment dict with level, primary_concern, reasoning, is_life_safety_risk
+        Assessment dict with level, primary_concern, reasoning, is_life_safety_risk, assessed_by
     """
-    logger.info("AgentCore assessment starting...")
-
-    # Build the user message with all context
     user_message = (
         f"Assess this product's risk level.\n\n"
         f"Triage data:\n"
@@ -164,24 +162,35 @@ def run_agentcore_assessment(triage: dict, patterns: list) -> dict:
     )
 
     try:
-        # Invoke the agent — AgentCore handles the tool-use loop
-        result = assessment_agent(user_message)
-        response_text = str(result)
-
-        # Parse the JSON response
-        match = re.search(r"\{.*\}", response_text, re.DOTALL)
-        if match:
-            parsed = json.loads(match.group())
-            logger.info(f"AgentCore assessment: {parsed.get('level', 'UNKNOWN')}")
-            return {
-                "level": parsed.get("level", "LOW"),
-                "primary_concern": parsed.get("primary_concern", "none"),
-                "reasoning": parsed.get("reasoning", ""),
-                "is_life_safety_risk": parsed.get("is_life_safety_risk", False),
-            }
+        answer = str((agent or build_agent())(user_message))
+        match = re.search(r"\{.*\}", answer, re.DOTALL)
+        parsed = json.loads(match.group()) if match else {}
+        if parsed.get("level") not in LEVELS:
+            raise ValueError("no valid risk level in the agent's answer")
+        assessment = {
+            "level": parsed["level"],
+            "primary_concern": parsed.get("primary_concern") or "none",
+            "reasoning": parsed.get("reasoning", ""),
+            "is_life_safety_risk": parsed.get("is_life_safety_risk") is True,
+            "assessed_by": "ai",
+        }
+        return _apply_safety_floor(assessment, triage)
     except Exception as e:
-        logger.warning(f"AgentCore assessment failed: {e}, falling back to rule-based")
+        logger.warning(f"Agent assessment failed: {e}, using the word rules")
+        return {**_rule_based_assessment(triage), "assessed_by": "rules", "why_rules": str(e)}
 
-    # Fallback: rule-based (same as review_analyzer.py)
-    from agents.review_analyzer import _rule_based_assessment
-    return _rule_based_assessment(triage)
+
+def main():
+    sample = Path(__file__).resolve().parent.parent / "sample_data" / "product_reviews_us.json"
+    product = json.loads(sample.read_text(encoding="utf-8"))[0]
+    triage = run_triage(product["reviews"])
+    result = run_agent_assessment(triage, ["Silent during a leak", "Broke within months"])
+    if result["assessed_by"] == "rules":
+        print(f"\nThe agent could not run ({result['why_rules']}).\nThe word rules say:")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    main()

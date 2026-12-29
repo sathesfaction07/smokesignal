@@ -46,9 +46,9 @@ def setup_logging(level: str = "INFO") -> logging.Logger:
     Configure structured JSON logging for the application.
 
     Returns the root application logger.
-    All child loggers (e.g., 'vista.agentcore') inherit this config.
+    All child loggers (e.g., 'smokesignal.agent') inherit this config.
     """
-    root_logger = logging.getLogger("vista")
+    root_logger = logging.getLogger("smokesignal")
     root_logger.setLevel(getattr(logging, level.upper(), logging.INFO))
 
     # Remove existing handlers to avoid duplicates on reload

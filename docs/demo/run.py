@@ -33,11 +33,13 @@ def product(name, stars_and_words):
     }
 
 
+HAPPY = ["It fits well and the sound is clear.", "Good for long calls, and they look great."]
 HEADPHONES = product("Headphones", [
     (5, "Great sound", "Clear and comfortable. Very happy."),
     (4, "Good, with one worry", "Lovely sound, but one caught fire while charging."),
     (5, "Perfect", "Exactly what I wanted."),
     (4, "Nice", "Good fit for long calls."),
+    *[(5 if i % 3 else 4, "Happy", HAPPY[i % 2]) for i in range(16)],
 ])
 LAMP = product("Desk lamp", [
     (5, "Bright", "Lights the whole desk."),
