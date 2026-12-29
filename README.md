@@ -16,6 +16,41 @@ Doing this well requires both precision (keyword matching to avoid false positiv
 
 ---
 
+## See it work
+
+Three products, judged by their star rating and then by Smokesignal.
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/demo/demo-dark-narrow.svg">
+  <source media="(max-width: 600px)" srcset="docs/demo/demo-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/demo/demo-dark-wide.svg">
+  <img src="docs/demo/demo-light-wide.svg" width="860" alt="Smokesignal demo: spotting danger in customer reviews. The same scenes are written out below.">
+</picture>
+
+<details>
+<summary>Read the demo as text</summary>
+
+**1. Danger behind good stars.** Headphones, four reviews. One says: “Lovely sound, but one caught fire while charging.”
+
+- *Going by the star rating:* 4.5 stars. **✗ Looks like a good product.**
+- *With Smokesignal:* Reads the words, not just the stars. Main worry: safety. Flagged for a person to review. **✓ The review team gets an email.**
+
+**2. A pattern of problems.** A gas alarm, eight reviews. One says: “This detector sat there silently. Dangerous product.”
+
+- *Going by the star rating:* 2.5 stars. **✗ Poor, but it doesn’t say why.**
+- *With Smokesignal:* 5 of 8 reviews report a problem. Flagged for removal. **✓ The most serious level, with the reasons listed.**
+
+**3. Not every moan is a danger.** A desk lamp, four reviews. One says: “Came a week late, but the lamp is fine.”
+
+- *Going by the star rating:* 4.2 stars. **✓ Fine.**
+- *With Smokesignal:* “No issues detected — product looks good”. **✓ A late parcel isn’t a safety problem.**
+
+With the paid AI switched off, its own rules still work. In this run they go by how many reviews complain, so one fire report among many would only be watched. Judging that better is the AI’s job.
+
+This is the real program with its paid AI switched off and no email sent: [run it yourself](docs/demo/run.py). The gas alarm is from the project's sample data. The other two products are invented.
+
+</details>
+
 ## How It Works
 
 Four sequential stages, two deterministic and two AI-powered:
