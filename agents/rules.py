@@ -11,8 +11,7 @@ A review is matched against phrases in five categories. Three things keep the ma
 
 import re
 
-SAFETY_INCIDENTS = [
-    # fire, smoke, heat
+FIRE = [
     r"(?:caught|catch|catches|catching) (?:on )?fire",
     r"(?:burst|went up|erupted) in(?:to)? flames",
     r"(?:was|were|is|it|set|went|charger|battery|house|kitchen) (?:\w+ )?on fire",
@@ -37,13 +36,17 @@ SAFETY_INCIDENTS = [
     r"sparks (?:flew|flying|came|coming|shot)",
     r"short[- ]circuited",
     r"(?:battery|batteries) (?:has |had |is |was |started |to )*(?:swelled|swollen|swelling|swell|leaked|leaking)",
-    # shock
+]
+
+SHOCK = [
     r"electric(?:al)? shocks?",
     r"electrocuted",
     r"(?:gave|gives|got|getting|received|had) (?:\w+ ){0,3}shock(?:s)?(?: from| when| off|$)",
     r"shocked (?:me|him|her|us|my \w+)",
     r"zapped",
-    # injury
+]
+
+INJURY = [
     r"burn(?:ed|t)? (?:my|his|her|our|their|me|him) ?(?!cd|cds|dvd|toast|food|dinner)\w*",
     r"(?:got|was|were|been) (?:badly |severely )?(?:burned|burnt)",
     r"(?:second|third|first|chemical)[- ](?:degree )?burns?",
@@ -60,13 +63,40 @@ SAFETY_INCIDENTS = [
     r"chok(?:ed|es) on",
     r"(?:started|began|was|nearly|almost) chok(?:ed|ing)",
     r"swallowed",
-    r"poison(?:ed|ing)",
-    r"allergic reaction",
     r"(?:a|nasty|horrible|bad|got|got a|red|itchy) rash",
     r"bleeding",
-    r"made (?:me|him|her|us|my \w+) (?:sick|ill)",
     r"collapsed (?:under|on|while|with)",
     r"shattered (?:in|on|while|all over)",
+]
+
+ILLNESS = [
+    r"poison(?:ed|ing)",
+    r"allergic reaction",
+    r"made (?:me|him|her|us|my \w+) (?:\w+ )?(?:sick|ill)",
+    r"(?:got|was|were|been|fell|felt|is|are|became) (?:\w+ )?(?:sick|ill|unwell) (?:after|from|within|all night)",
+    r"(?:family|us|kids|children) (?:\w+ )?(?:sick|ill) (?:after|from|within)",
+    r"(?:threw|throwing) up(?! (?:a|the|some|in the air)\b)",
+    r"vomit(?:ed|ing)",
+    r"diarrh?o?ea",
+    r"stomach (?:cramps?|pains?|ache)",
+    r"upset (?:my|his|her|our|their) (?:stomach|tummy)",
+    r"(?:came|come|broke|breaking) out in (?:hives|a rash|spots)",
+    r"had (?:a|an) (?:\w+ )?reaction",
+    r"anaphyla\w+",
+    r"salmonella|listeria|e\.? ?coli|botulism|norovirus",
+]
+
+_THING = (
+    r"(?:broken |sharp |hard |small |tiny |some )*"
+    r"(?:glass|metal|plastic|wood|stone|stones|rubber|bone|wire|screw|nail|needle|blade)"
+)
+FOREIGN_OBJECT = [
+    rf"(?:piece|pieces|bit|bits|shard|shards|sliver|slivers|splinter|splinters|fragment|fragments|chunk|chunks) of {_THING}(?! jars?| bottles?)",
+    r"(?:metal|glass|plastic|wood) (?:shavings?|splinters?|shards?|fragments?|pieces|filings)",
+    rf"(?:found|bit into|bit on|bit down on|swallowed) (?:a |an )?{_THING} (?:in|inside)",
+    rf"(?:chipped|cracked|broke) (?:a|my|his|her) (?:tooth|filling|crown) on (?:a |an )?{_THING}",
+    r"(?:broken )?glass (?:in|inside) (?:the|my|a|this|our) (?:\w+ )?(?:food|jar|tin|sauce|soup|bag|bowl|packet|tub|can)",
+    rf"turned out to be (?:a |an )?{_THING}",
 ]
 
 # A safety device that failed. These count only in a review that is about an alarm or detector:
@@ -105,6 +135,15 @@ SAFETY_CONCERNS = [
     r"(?:will|could|might|going to) (?:hurt|injure|kill|burn) (?:someone|somebody|a child|you)",
     r"recalled",
 ]
+
+KINDS = {
+    "fire or heat": FIRE,
+    "electric shock": SHOCK,
+    "something in it that doesn't belong": FOREIGN_OBJECT,
+    "illness": ILLNESS,
+    "injury": INJURY,
+}
+SAFETY_INCIDENTS = [phrase for phrases in KINDS.values() for phrase in phrases]
 
 # The same incidents in four more languages. Written without a native speaker's check.
 SAFETY_INCIDENTS_OTHER_LANGUAGES = [
@@ -264,6 +303,7 @@ def _compile(phrases: list) -> re.Pattern:
 
 
 _INCIDENT = _compile(SAFETY_INCIDENTS + SAFETY_INCIDENTS_OTHER_LANGUAGES)
+_KIND = {name: _compile(phrases) for name, phrases in KINDS.items()}
 _SILENT = _compile(SILENT_ALARMS)
 _CONCERN = _compile(SAFETY_CONCERNS)
 _COMPLAINT = {name: _compile(phrases) for name, phrases in COMPLAINTS.items()}
@@ -308,8 +348,12 @@ def read_review(review: dict) -> dict:
     """What the word rules see in one review."""
     text = review_text(review)
     incident = _first_match(_INCIDENT, text)
-    if not incident and _ALARM_SUBJECT.search(text):
+    kind = "other" if incident else None
+    if incident:
+        kind = next((name for name, p in _KIND.items() if _first_match(p, text)), kind)
+    elif _ALARM_SUBJECT.search(text):
         incident = _first_match(_SILENT, text)
+        kind = "an alarm that stayed silent" if incident else None
     concern = None if incident else _first_match(_CONCERN, text)
     categories = ["safety"] if incident or concern else []
     categories += [name for name, pattern in _COMPLAINT.items() if _first_match(pattern, text)]
@@ -319,6 +363,7 @@ def read_review(review: dict) -> dict:
     return {
         "categories": categories,
         "incident": incident,
+        "kind": kind,
         "concern": concern,
         "unread_language": not categories and not looks_english(text),
     }

@@ -1,5 +1,8 @@
 # Smokesignal: how it is built
 
+The early warning is one file, `early.py`. It uses only the word rules in `agents/rules.py`. See
+[ADR 003](docs/adr/003-two-reports-open-a-case.md). The rest of this page is about judging one product.
+
 ```
 reviews.csv / .json ── check.py ─┐
                                  ├─> 1 triage ─> 2 patterns ─> 3 assessment ─> 4 action ─> result

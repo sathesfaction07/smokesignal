@@ -1,11 +1,75 @@
 # Smokesignal
 
+**The early warning that starts a recall.**
+
+Before a product is recalled, customers have often said it already, in a review, sometimes with four stars. Smokesignal reads reviews as they come. One report of harm asks a person to look. A second report of the same kind opens a case: what happened, in the customers' own words, since when, and which lot it points at. A person decides. The notice they approve goes to [Stopsale](https://github.com/sathesfaction07/stopsale), which gets the product off the shelves.
+
+```bash
+git clone https://github.com/sathesfaction07/smokesignal && cd smokesignal
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python early.py watch sample_data/early/reviews.csv --lots sample_data/early/lots.csv --out cases
+```
+
+```
+SAUCE-500  Hollin Farm Tomato & Basil Sauce 500 g  (4.4 stars, 266 reviews)
+  CASE OPENED on 2026-06-09: something in it that doesn't belong, 6 reports
+    2026-06-03  4 stars  HF26123: "Lovely sauce as always, but there was a sliver of glass in the last jar."
+    2026-06-09  1 stars  HF26123: "Found a piece of glass in my pasta. I nearly swallowed it."
+    2026-06-14  2 stars  lot unknown: "Something crunched. It turned out to be glass."
+    and 3 more, in the case file
+  Points at lot HF26123: 5 of the reports, but only 13% of what was sold
+
+SOUP-400  Hollin Farm Lentil Soup 400 g  (4.5 stars, 171 reviews)
+  LOOK: 1 report(s) of harm, no two alike in 90 days. The last: "I burned my hand on the pan, my own fault."
+
+OATS-1K  Marrow & Vane Rolled Oats 1 kg  (4.4 stars, 120 reviews)
+  nothing to report
+```
+
+The sauce still has 4.4 stars, so nobody watching stars would have noticed. Then a person decides:
+
+```bash
+python early.py approve cases/SAUCE-500.json --by "R. Vale" --class II --lots HF26123
+```
+
+That writes a notice with the same fields as the public FDA entries. Stopsale's own code, unchanged, reads it and blocks that one lot out of 21 lines of stock: [scripts/hand_to_stopsale.py](scripts/hand_to_stopsale.py). The shop, its foods and its reviews are [made up](sample_data/make_early.py).
+
+## With your own reviews
+
+- **Reviews:** a CSV file with `asin` (any product code), `date` and `body`. Better with `product_name`, `rating`, `title`, and `lot` if your order records know it. A lot that a customer copies from the pack is found too.
+- **Lots:** a CSV file with `asin`, `lot` and `units` sold, and `best_by` and `firm` for the notice.
+
+It is free, uses word rules and no AI, and nothing leaves your computer. It never decides a recall, and it can't leave out a lot that has reports unless the person says why.
+
+## How early is it?
+
+In a [made-up shop](scripts/how_early.py) one lot of 1,200 packs is bad and sells out in 30 days. Three in ten buyers of a bad pack write a review, and a quarter of those use words the rules don't know. This is how often there was a warning within 60 days, and how long it usually took:
+
+| | 1 pack in 20 is bad | 1 in 100 | 1 in 333 | Products with nothing wrong that get one in a year |
+|:--|:--|:--|:--|--:|
+| A report of harm: a person looks | 100%, 10 days | 92%, 22 days | 47%, 23 days | 33% |
+| **A case is opened** | **98%, 16 days** | **78%, 32 days** | **19%, 36 days** | **2%** |
+| The star average falls by half a star | 98%, 20 days | 63%, 28 days | 41%, 29 days | 86% |
+| The star average falls by a whole star | 62%, 32 days | 4% | 1% | 5% |
+
+- **It is no miracle.** When 1 pack in 100 is bad, the case usually opens after the lot is sold out. It then helps the people who still have a jar at home, not the shelf.
+- **Rare faults are mostly missed**, because hardly anyone writes. Reviews can't replace testing and complaints lines.
+- Of 201 cases, 144 named the bad lot, 57 named none, and none named a wrong one.
+- The shop is a simulation, and its numbers are my assumptions. It shows how the rules behave, not how early a real recall would start. [Full output](results/how_early.txt).
+
+---
+
+# Judging one product
+
+This part came first. It needs no dates and no lots.
+
 Reads a product's customer reviews and tells a safety team which products need a person to look, and why. Free word rules find reports of fires, shocks, injuries and faults. Two AI models on Amazon Bedrock then group the complaints and judge the risk. One report of someone being hurt always reaches a person, however good the average rating and whatever the AI says.
 
 **Try it now, free and with no AWS account:**
 
 ```bash
-pip install -r requirements.txt
 python check.py sample_data/product_reviews_us.json --local
 ```
 
@@ -149,10 +213,12 @@ Environment variables, or a `.env` file in this folder:
 ## Testing
 
 ```bash
-pytest                          # 190 tests, no AWS needed
+pytest                          # 240 tests, no AWS needed
 python evaluate.py practice     # the word rules on 48 labelled reviews used to tune them
 python evaluate.py held_back    # and on 36 kept back until the rules were settled
 ```
+
+The food reviews in `sample_data/food_reviews.json` (16 for practice, 20 kept back) are tested as well, and all are read as labelled.
 
 The word rules read all 36 kept-back reviews as labelled: 12 incidents, 4 concerns, 8 complaints and 12 harmless ones, including traps such as "it has not caught fire". **Treat that as a check that the rules work as designed, not as accuracy on real reviews.** The reviews are invented, and the same author wrote them and the rules. Real reviews will use words these rules do not know.
 
@@ -187,6 +253,7 @@ The tests run on Python 3.10 to 3.12 and on Windows. Bedrock, SNS and CloudWatch
 
 ```
 app.py                      the web page's server
+early.py                    the early warning: from reviews to a case to a notice
 check.py                    checks a file of reviews
 evaluate.py                 scores the word rules on labelled reviews
 config.py                   models, prices, marketplaces

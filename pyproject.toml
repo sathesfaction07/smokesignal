@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "smokesignal"
 version = "1.0.0"
-description = "4-stage AI pipeline analyzing Amazon reviews for safety/quality risks via Bedrock (Nova Micro + Claude Haiku 4.5)"
+description = "The early warning that starts a recall: reads customer reviews, opens a case on repeated harm, and hands an approved notice to Stopsale"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

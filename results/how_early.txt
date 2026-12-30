@@ -1,0 +1,29 @@
+One lot of 1,200 packs is bad. How often is there a warning within 60 days of its going
+on sale, how long did it take, and how many of its packs were sold by then?
+
+1 in 20 packs is bad
+  a report of harm             100%   10 days    420 packs
+  a case is opened              98%   16 days    640 packs
+  average falls by 0.5 stars    98%   20 days    800 packs
+  average falls by 1 star       62%   32 days  1,200 packs
+
+1 in 100 packs is bad
+  a report of harm              92%   22 days    880 packs
+  a case is opened              78%   32 days  1,200 packs
+  average falls by 0.5 stars    63%   28 days  1,120 packs
+  average falls by 1 star        4%   38 days  1,200 packs
+
+1 in 333 packs is bad
+  a report of harm              47%   23 days    920 packs
+  a case is opened              19%   36 days  1,200 packs
+  average falls by 0.5 stars    41%   29 days  1,160 packs
+  average falls by 1 star        1%    0 days      0 packs
+
+At the end of the year there were 201 cases. They pointed at the bad lot in
+144, at a wrong lot in 0, and at no lot in 57
+
+Nothing is wrong all year. How many of 300 products get a warning anyway?
+  a report of harm              33%
+  a case is opened               2%
+  average falls by 0.5 stars    86%
+  average falls by 1 star        5%
