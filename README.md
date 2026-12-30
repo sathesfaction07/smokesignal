@@ -2,7 +2,7 @@
 
 **The early warning that starts a recall.**
 
-Before a product is recalled, customers have often said it already, in a review, sometimes with four stars. Smokesignal reads reviews as they come. One report of harm asks a person to look. A second report of the same kind opens a case: what happened, in the customers' own words, since when, and which lot it points at. A person decides. The notice they approve goes to [Stopsale](https://github.com/sathesfaction07/stopsale), which gets the product off the shelves.
+Before a product is recalled, customers have often said it already, in a review, sometimes with four stars. Smokesignal reads reviews as they come. One report of harm asks a person to look. A second report of the same kind opens a case: what happened, in the customers' own words, since when, and which lot it points at. A person decides. The notice they approve is written so that Stopsale, a project of mine that isn't public yet, can get the product off the shelves.
 
 ```bash
 git clone https://github.com/sathesfaction07/smokesignal && cd smokesignal

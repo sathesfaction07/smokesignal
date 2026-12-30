@@ -7,8 +7,8 @@
 a person to look. A second report of the same kind within 90 days opens a case: what happened, in
 the customers' own words, since when, and which lots it points at.
 
-`approve` is a person's decision. It turns a case into a recall notice, in the form that Stopsale
-(github.com/sathesfaction07/stopsale) reads. Nothing here makes that decision by itself.
+`approve` is a person's decision. It turns a case into a recall notice, in the form that Stopsale,
+a separate project that isn't public yet, reads. Nothing here makes that decision by itself.
 """
 
 import argparse

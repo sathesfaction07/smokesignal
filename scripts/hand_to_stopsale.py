@@ -1,12 +1,11 @@
 """
 Gives an approved notice to Stopsale's own code and prints what it would block in a shop.
 
-    git clone https://github.com/sathesfaction07/stopsale ../stopsale     # and set it up
     ../stopsale/.venv/bin/python scripts/hand_to_stopsale.py ../stopsale cases/SAUCE-500-notice.json
 
 On Windows the first part is ..\\stopsale\\.venv\\Scripts\\python. The stock is made up from
 sample_data/early/lots.csv, with shortened names as tills use them. Nothing in Stopsale is changed,
-and no AI is used.
+and no AI is used. Stopsale isn't public yet, so for now this runs only beside a copy of it.
 """
 
 import csv
