@@ -1,9 +1,9 @@
 """
 agents/reader.py — The AI reads one review by itself and says whether somebody came to harm.
 
-It is not told what the word rules found, so it cannot repeat their mistakes, and it says what
-happened before it gives a verdict. The word rules know phrases. This is for everything said in
-other words: "my car went through the fence".
+It is not told what the word rules found, so it cannot repeat their mistakes. It says what happened,
+and whether it really did, before it gives a verdict. The word rules know phrases. This is for
+everything said in other words: "my car went through the fence".
 """
 
 import json
@@ -12,8 +12,8 @@ from collections.abc import Callable
 MAX_REVIEW_CHARS = 6_000
 
 HARM = {
-    "injury": "a person was hurt, fell ill, lost consciousness or died",
-    "crash": "it hit a person, a vehicle, an animal or a thing, left the road or rolled over",
+    "injury": "a person was hurt or died, or got ill, such as headaches or trouble breathing",
+    "crash": "it hit, or was hit by, a person, an animal or a thing, left the road or rolled over",
     "fire": "fire, flames, smoke, a burning smell, an explosion, or something burned or melted",
     "shock": "a person got an electric shock",
     "object": "something sharp or foreign was in food or in a thing meant for the body",
@@ -36,18 +36,20 @@ These are NOT harm:
 - a fault alone, however dangerous: a stall, failed brakes or a warning light that hurt nobody
 
 Answer in JSON, in this order:
-{{"what_happened": "the worst thing that really happened, in at most 20 words",
-"harm": one of {json.dumps(list(HARM))} or "none",
+{{"what_happened": "the worst thing the customer describes, in at most 20 words",
+"did_it_happen": "yes", "nearly" for a near miss, or "no" if it is only feared or denied,
+"harm": one of {json.dumps(list(HARM))} or "none". If did_it_happen is not "yes", always "none",
 "could_hurt": true if the fault described could injure somebody, otherwise false}}"""
 
 SHAPE = {
     "type": "object",
     "properties": {
         "what_happened": {"type": "string"},
+        "did_it_happen": {"type": "string", "enum": ["yes", "nearly", "no"]},
         "harm": {"type": "string", "enum": [*HARM, "none"]},
         "could_hurt": {"type": "boolean"},
     },
-    "required": ["what_happened", "harm", "could_hurt"],
+    "required": ["what_happened", "did_it_happen", "harm", "could_hurt"],
 }
 
 
@@ -61,4 +63,6 @@ def read(review: dict, ask: Callable[[str, str], str]) -> dict:
     answer = json.loads(reply[reply.index("{") : reply.rindex("}") + 1])
     if answer.get("harm") not in (*HARM, "none") or not isinstance(answer.get("could_hurt"), bool):
         raise ValueError(f"not a usable answer: {reply[:200]}")
+    if answer.get("did_it_happen") != "yes":
+        answer["harm"] = "none"
     return {k: answer.get(k) for k in SHAPE["required"]}
