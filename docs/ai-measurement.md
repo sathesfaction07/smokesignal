@@ -112,6 +112,29 @@ crash at 50 miles an hour.
 
 Nothing was changed after seeing these scores. The next repair is tested on other reports.
 
+## Second round: the plan
+
+Written on 1 January 2027, after the first results and before the AI had read any of the new reports.
+
+**The repair.** When the AI claims that harm happened, it now gets a second question: which of these things took place? The list also
+holds harmless answers, such as "it stopped, stalled or lost power" and "a part broke". In the first round the AI's own
+summaries were right ("engine stopped on freeway, requiring towing"), but every answer it could give next was a kind of harm, and it
+chose "crash". I worked the question out on the 51 reports of the first test in which the AI had claimed harm. It kept 33 of
+34 with harm and dropped 11 of 17 without. I also tried two other wordings, a yes-or-no question and a third question that asks for the
+customer's own words. None of them was better.
+
+**New reports,** drawn by chance from the same download, none of them used before
+([results/ai-sample-2.json](../results/ai-sample-2.json)):
+
+- 60 for practice, from the 10 practice cars: 20 with harm and 40 without. They show whether the repair works on reports it wasn't
+  made with.
+- 120 for the test, from the 30 test cars: 60 with harm and 60 without. One car had a single unused report with harm, so another car
+  gives one more.
+
+**The rest stays as it was:** the same model, the same comparison, the same three pass marks (at least 51 of 60, at most 9 of 60, more
+right than the word rules and than the AI step from before the repairs), one run each. The blind second opinion is given before the run
+again. Published either way.
+
 ## A question that was dropped
 
 Would Smokesignal have raised the alarm on cars that were recalled later, and stayed calm on the others? The counts alone say

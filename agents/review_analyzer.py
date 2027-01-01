@@ -170,9 +170,9 @@ def _call_haiku(system_prompt: str, user_message: str, max_tokens: int = 600) ->
     return _converse(MODEL_ID_AGENT, user_message, max_tokens, system=[{"text": system_prompt}])
 
 
-def _ask_reader(instructions: str, message: str) -> str:
+def _ask_reader(instructions: str, message: str, shape: dict) -> str:
     if _ai == "ollama" and not _local_mode:
-        return ollama.ask(message, 160, instructions, reader.SHAPE)
+        return ollama.ask(message, 160, instructions, shape)
     return _converse(MODEL_ID_TOOLS, message, 160, system=[{"text": instructions}])
 
 

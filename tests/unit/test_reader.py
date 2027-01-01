@@ -17,14 +17,27 @@ def said(harm="none", came_about="happened", could_hurt=False):
     return json.dumps({**answer, "harm": harm, "could_hurt": could_hurt})
 
 
+HIT = "it ran into something or somebody, or was hit"
+HURT = "a person was hurt, got ill or died"
+STALLED = "it stopped, stalled or lost power"
+BROKE = "a part broke, leaked, came loose, fell off or went off by itself"
+
+
+def picked(*events):
+    return json.dumps({"took_place": events})
+
+
 @pytest.fixture
 def ai(monkeypatch):
-    """Call it with the reader's answers, in order. The other two stages get `judge`'s answer."""
+    """Call it with the reader's first answers, in order. The second look agrees unless told
+    otherwise with `second`. The other two stages get `judge`'s answer."""
 
-    def start(*answers, judge='{"level": "LOW", "patterns": []}'):
+    def start(*answers, second=picked(HIT), judge='{"level": "LOW", "patterns": []}'):
         asked, waiting = [], list(answers)
 
-        def answer(instructions, message):
+        def answer(instructions, message, shape):
+            if shape is not reader.SHAPE:
+                return second
             asked.append(message)
             reply = waiting.pop(0) if len(waiting) > 1 else waiting[0]
             if isinstance(reply, Exception):
@@ -103,3 +116,39 @@ def test_complaints_are_read_first_when_there_are_too_many(ai, monkeypatch):
 def test_an_answer_outside_the_form_is_refused(reply):
     with pytest.raises(ValueError):
         reader.read(GOOD, lambda *_: reply)
+
+
+def read(*replies):
+    """What the reader makes of these answers, and how many questions it asked."""
+    waiting = list(replies)
+    answer = reader.read(FENCE, lambda *_: waiting.pop(0))
+    assert not waiting, "every answer was asked for"
+    return answer
+
+
+def test_harm_needs_a_second_look():
+    assert read(said("crash"), picked(HIT))["harm"] == "crash"
+
+
+def test_a_breakdown_that_was_taken_for_a_crash_is_a_dangerous_fault():
+    answer = read(said("crash"), picked(STALLED, BROKE))
+    assert (answer["harm"], answer["could_hurt"]) == ("none", True)
+
+
+def test_harm_counts_even_if_something_harmless_is_picked_first():
+    assert read(said("crash"), picked(STALLED, HURT))["harm"] == "injury"
+
+
+@pytest.mark.parametrize("second", ["no idea", "{}", picked(), picked("aliens"), picked({})])
+def test_without_a_usable_second_look_a_person_still_gets_to_see_it(second):
+    assert read(said("crash"), second)["harm"] == "crash"
+
+
+def test_no_second_look_when_the_first_finds_no_harm():
+    assert read(said("crash", "nearly"))["harm"] == "none"
+
+
+def test_an_engine_that_died_alerts_nobody(ai):
+    ai(said("crash"), second=picked(STALLED))
+    triage = run_triage([FENCE])
+    assert (triage["safety_incidents"], triage["safety_floor"]) == (0, "MEDIUM")
