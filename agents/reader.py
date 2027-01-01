@@ -39,7 +39,7 @@ Answer in JSON, in this order:
 {{"what_happened": "the worst thing the customer describes, in at most 20 words",
 "did_it_happen": "yes", "nearly" for a near miss, or "no" if it is only feared or denied,
 "harm": one of {json.dumps(list(HARM))} or "none". If did_it_happen is not "yes", always "none",
-"could_hurt": true if the fault described could injure somebody, otherwise false}}"""
+"could_hurt": true if the report describes a fault that could injure somebody, otherwise false}}"""
 
 SHAPE = {
     "type": "object",
@@ -63,6 +63,7 @@ def read(review: dict, ask: Callable[[str, str], str]) -> dict:
     answer = json.loads(reply[reply.index("{") : reply.rindex("}") + 1])
     if answer.get("harm") not in (*HARM, "none") or not isinstance(answer.get("could_hurt"), bool):
         raise ValueError(f"not a usable answer: {reply[:200]}")
+    answer["what_happened"] = str(answer.get("what_happened") or "")[:300]
     if answer.get("did_it_happen") != "yes":
         answer["harm"] = "none"
     return {k: answer.get(k) for k in SHAPE["required"]}

@@ -23,7 +23,7 @@ from agents.review_analyzer import (
     HIGH_THRESHOLD,
     LEVELS,
     WARNING_THRESHOLD,
-    _apply_safety_floor,
+    _apply_limits,
     _rule_based_assessment,
     run_triage,
 )
@@ -174,7 +174,7 @@ def run_agent_assessment(triage: dict, patterns: list, agent: Agent | None = Non
             "is_life_safety_risk": parsed.get("is_life_safety_risk") is True,
             "assessed_by": "ai",
         }
-        return _apply_safety_floor(assessment, triage)
+        return _apply_limits(assessment, triage)
     except Exception as e:
         logger.warning(f"Agent assessment failed: {e}, using the word rules")
         return {**_rule_based_assessment(triage), "assessed_by": "rules", "why_rules": str(e)}

@@ -41,9 +41,11 @@ class TestOneSeriousReport:
         assert result["assessment"]["level"] == "HIGH"
         assert result["assessment"]["reasoning"].startswith("Raised from LOW to HIGH")
 
-    def test_the_ai_can_still_raise_the_level(self):
+    def test_an_opinion_alone_alerts_nobody(self):
         critical = json.dumps({"level": "CRITICAL", "primary_concern": "safety"})
-        assert judge([FIRE, GOOD], ai=critical)[0]["decision"] == "FLAG_FOR_REMOVAL"
+        result, _ = judge([GOOD] * 5, ai=critical)
+        assert result["decision"] == "MONITOR"
+        assert result["assessment"]["reasoning"].startswith("Held at MEDIUM, the AI said CRITICAL")
 
     def test_the_ai_is_shown_the_words_themselves(self):
         _, haiku = judge([FIRE] + [GOOD] * 5, ai='{"level": "HIGH"}')

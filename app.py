@@ -195,9 +195,9 @@ def analyze():
             "marketplace": review_data.get("marketplace", "amazon.com"),
         }
 
-        yield _progress(asin, "triage", "\U0001f4cb Triage: Scanning for negative signals...")
-        triage = run_triage(reviews)
         finder, judge = ai_names()
+        yield _progress(asin, "triage", f"\U0001f4cb Triage ({finder}): Reading each review...")
+        triage = run_triage(reviews)
         yield _progress(asin, "patterns", f"\U0001f52c Patterns ({finder}): Finding themes...")
         patterns = run_pattern_analysis(reviews, triage)
         yield _progress(

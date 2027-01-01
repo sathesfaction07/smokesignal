@@ -2,14 +2,15 @@
 agents/review_analyzer.py — The four-stage review pipeline.
 
 Pipeline (4 stages):
-  1. Review Triage      — word rules in agents/rules.py, no model
+  1. Review Triage      — word rules in agents/rules.py, then Nova Micro reads each review in which
+                          they found no harm (agents/reader.py)
   2. Pattern Analysis   — Nova Micro finds recurring themes
-  3. Quality Assessment — Claude Haiku 4.5 judges overall risk; it can raise the level the safety
-                          rules set, never lower it
+  3. Quality Assessment — Claude Haiku 4.5 weighs and explains the risk, between two limits that
+                          stage 1 sets
   4. Action Decision    — rule-based decision + AWS actions
 
 In local mode (SMOKESIGNAL_LOCAL=1, or use_local_mode()) nothing calls AWS: the word rules do
-stages 2 and 3, no email is sent and no metric is published.
+all the reading, no email is sent and no metric is published.
 
 With SMOKESIGNAL_AI=ollama, or use_ollama(), a free model on this computer does the work of both
 paid ones. Nothing calls AWS then either.
@@ -28,7 +29,7 @@ import os
 import re
 import sys
 
-from agents import ollama
+from agents import ollama, reader
 from agents.rules import CATEGORIES, read_review, review_text
 from config import CLOUDWATCH_NAMESPACE, MODEL_ID_AGENT, MODEL_ID_TOOLS
 from monitoring.aws import LazyClient
@@ -89,6 +90,9 @@ LEVELS = ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
 # How much review text one prompt may hold. Reviews that mention a problem go in first.
 MAX_PROMPT_CHARS = 24_000
 MAX_REVIEW_CHARS = 1_500
+
+# At most this many reviews of one product are read by the AI, those with a complaint first.
+MAX_READS = 100
 
 _DECISION_RULES = {
     "CRITICAL": "FLAG_FOR_REMOVAL",
@@ -166,6 +170,12 @@ def _call_haiku(system_prompt: str, user_message: str, max_tokens: int = 600) ->
     return _converse(MODEL_ID_AGENT, user_message, max_tokens, system=[{"text": system_prompt}])
 
 
+def _ask_reader(instructions: str, message: str) -> str:
+    if _ai == "ollama" and not _local_mode:
+        return ollama.ask(message, 160, instructions, reader.SHAPE)
+    return _converse(MODEL_ID_TOOLS, message, 160, system=[{"text": instructions}])
+
+
 def _why_no_ai(error: Exception, stage: str) -> str:
     """Say why the rules stepped in. Only a real fault is logged as an error."""
     if isinstance(error, LocalModeError):
@@ -185,7 +195,7 @@ def _extract_json(text: str) -> dict:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Stage 1 — Review Triage (no LLM)
+# Stage 1 — Review Triage (word rules, then Nova Micro)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _share_severity(complaints: int, serious: int, total: int) -> str:
@@ -209,9 +219,39 @@ def _safety_floor(incidents: int, concerns: int) -> str:
     return "MEDIUM" if concerns else "LOW"
 
 
-def _keyword_scan(reviews: list) -> dict:
+def _read_with_ai(reviews: list) -> dict[int, dict]:
+    """What the AI says about each review in which the word rules found no harm."""
+    seen = [read_review(review) for review in reviews]
+    waiting = [i for i, s in enumerate(seen) if not s["incident"] and review_text(reviews[i])]
+    waiting.sort(key=lambda i: not (seen[i]["categories"] or seen[i]["unread_language"]))
+    said: dict[int, dict] = {}
+    for i in waiting[:MAX_READS]:
+        try:
+            said[i] = reader.read(reviews[i], _ask_reader)
+        except ValueError as e:  # this answer was no use, the next one may be
+            logger.warning(f"Stage 1: {e}")
+        except Exception as e:
+            _say(f"  [Triage] Using the word rules: {_why_no_ai(e, 'Stage 1')}")
+            break
+    return said
+
+
+def _add_reading(seen: dict, said: dict) -> dict:
+    """The word rules' view of one review, with what the AI read in it. Nothing is taken away."""
+    seen = {**seen, "unread_language": False}
+    if said["harm"] != "none":
+        categories = ["safety", *(c for c in seen["categories"] if c != "safety")]
+        return {**seen, "incident": said["harm"], "concern": None, "categories": categories}
+    if said["could_hurt"] and not seen["incident"]:
+        return {**seen, "concern": seen["concern"] or said["what_happened"] or "a dangerous fault"}
+    return seen
+
+
+def _keyword_scan(reviews: list, said: dict[int, dict] | None = None) -> dict:
     total = len(reviews)
     seen = [read_review(review) for review in reviews]
+    for i, reading in (said or {}).items():
+        seen[i] = _add_reading(seen[i], reading)
     category_counts = {cat: sum(cat in s["categories"] for s in seen) for cat in CATEGORIES}
     negative_count = sum(bool(s["categories"]) for s in seen)
     # Serious: the product is unsafe, faulty or not what was sold. A dented box is not.
@@ -245,6 +285,7 @@ def _keyword_scan(reviews: list) -> dict:
         "safety_floor": floor,
         "safety_quotes": [_quote(reviews[i]) for i in (incidents + concerns)[:5]],
         "unread_reviews": unread,
+        "read_by_ai": len(said or {}),
     }
 
 
@@ -259,7 +300,7 @@ def run_triage_agent(review_data: dict) -> dict:
     total = len(reviews)
     ratings = [r["rating"] for r in reviews if r.get("rating")]  # a missing rating is not 0 stars
     avg_rating = sum(ratings) / len(ratings) if ratings else 0.0
-    scan = _keyword_scan(reviews)
+    scan = _keyword_scan(reviews, _read_with_ai(reviews))
 
     pct_label = f"{scan['negative_review_pct'] * 100:.0f}%"
     cats_with_issues = [
@@ -441,8 +482,20 @@ def _rule_based_assessment(triage: dict) -> dict:
     }
 
 
-def _apply_safety_floor(assessment: dict, triage: dict) -> dict:
-    """Never let a judgement fall below what the safety rules found in the reviews."""
+def _apply_limits(assessment: dict, triage: dict) -> dict:
+    """Keep a judgement between two limits.
+
+    Never below what a review says happened. And never so high that a person is alerted, unless
+    a review says somebody came to harm or enough reviews complain: an opinion is not a reason.
+    """
+    most = max("MEDIUM", _rule_based_assessment(triage)["level"], key=LEVELS.index)
+    if LEVELS.index(assessment["level"]) > LEVELS.index(most):
+        said = assessment["level"]
+        assessment["level"] = most
+        assessment["reasoning"] = (
+            f"Held at {most}, the AI said {said}: no more than that is backed by what the reviews "
+            f"say happened or by how many complain. {assessment.get('reasoning', '')}"
+        ).strip()
     floor = triage.get("safety_floor", "LOW")
     if triage.get("safety_incidents"):
         assessment["is_life_safety_risk"] = True
@@ -474,7 +527,9 @@ def run_safety_agent(triage: dict, patterns: list) -> dict:
         f"Triage severity: {triage.get('severity', 'LOW')}"
     )
     patterns_json = json.dumps({"patterns": patterns}, ensure_ascii=False)
-    quotes = "\n".join(f"- {q}" for q in triage.get("safety_quotes", [])) or "none"
+    quotes = "\n".join(f"- {q}" for q in triage.get("safety_quotes", [])) or (
+        "(there are reviews, but none of them mentions danger)"
+    )
 
     try:
         prompt = (
@@ -488,7 +543,7 @@ def run_safety_agent(triage: dict, patterns: list) -> dict:
         result = _extract_json(raw)
         if result.get("level") not in LEVELS:
             raise ValueError(f"no valid risk level in the reply: {result.get('level')!r}")
-        result = _apply_safety_floor(
+        result = _apply_limits(
             {
                 "level": result["level"],
                 "primary_concern": result.get("primary_concern") or "none",
@@ -672,6 +727,7 @@ def build_result(
             "category_breakdown": triage["category_breakdown"],
             "safety_incidents":   triage["safety_incidents"],
             "unread_reviews":     triage["unread_reviews"],
+            "read_by_ai":         triage["read_by_ai"],
         },
         "safety_quotes":     triage["safety_quotes"],
         "patterns":          patterns,
