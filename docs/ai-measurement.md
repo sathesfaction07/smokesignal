@@ -81,6 +81,37 @@ words themselves say that somebody was hurt, or that there was a crash, a fire, 
 "crash". The program normally judges many reviews together, here one at a time. These are complaints, so there are no happy
 customers among them. It is one small model.
 
+## Results
+
+One run each on 1 January 2027, on 120 reports that nothing had been tried on before. **The repaired step misses a pass mark:
+it raises too many false alarms.**
+
+| | Harm that reached a person | No harm, but a person was alerted | Right, of 120 |
+|:--|--:|--:|--:|
+| Word rules alone | 23 of 60 | 1 of 60 | 82 |
+| Today's AI step | 44 of 60 | 38 of 60 | 66 |
+| Repaired AI step | **57 of 60** | **18 of 60** | **99** |
+
+| Pass mark | Result | |
+|:--|--:|:--|
+| 1. At least 51 of the 60 with harm reach a person | 57 | reached |
+| 2. At most 9 of the 60 without harm do | 18 | **missed** |
+| 3. More right than the word rules (82) and than today's AI step (66) | 99 | reached |
+
+- **Today's AI step did worse than having no AI.** It alerted a person for 38 of the 60 reports without harm.
+- **The repair finds far more real harm than the word rules,** 57 against 23. The price is 18 false alarms against 1.
+- **The second opinion says the same.** Going by the words alone, 57 of the 120 reports describe harm. The repaired step passed on 56
+  of these, and 19 of the other 63. The boxes and the second opinion agree on 115 of the 120.
+- **The practice numbers did flatter the repair:** 1 false alarm in 20 there, 18 in 60 here.
+
+**What the false alarms have in common,** read after the scores were known. Most are breakdowns without a crash, a fire or an injury: an
+engine that lost its oil, a car that stalled on the motorway. The step is meant to keep "this could have hurt somebody" apart
+from "this hurt somebody", and for serious breakdowns it fails to. One of the 18 does describe smoke under the bonnet, with no box
+ticked. Of the 3 missed reports, two never mention harm in their words, and one is a real miss: airbags that stayed shut in a
+crash at 50 miles an hour.
+
+Nothing was changed after seeing these scores. The next repair is tested on other reports.
+
 ## A question that was dropped
 
 Would Smokesignal have raised the alarm on cars that were recalled later, and stayed calm on the others? The counts alone say
