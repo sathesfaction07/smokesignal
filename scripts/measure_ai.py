@@ -6,6 +6,8 @@
     python scripts/measure_ai.py run test after   # asks the model; can be resumed
     python scripts/measure_ai.py score test       # needs neither reports nor model
 
+"practice" and "test" are the first round, "practice-2" and "test-2" the second.
+
 The last word of "run" is only a name for this version of Smokesignal. To ask an earlier version,
 put its folder in SMOKESIGNAL_CODE. What the model wrote about a report stays in .data/, because it
 repeats other people's words. Only verdicts go into results/.
@@ -25,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, os.environ.get("SMOKESIGNAL_CODE", str(ROOT)))
 
 SAMPLE = ROOT / "results" / "ai-sample.json"
+SAMPLE_2 = ROOT / "results" / "ai-sample-2.json"
 PRIVATE = ROOT / ".data" / "nhtsa"
 SEED = 20270101
 PASS_MARKS = {"harm sent": 51, "no harm sent": 9}
@@ -51,26 +54,58 @@ def read_reports() -> dict[str, list[dict]]:
     return cars
 
 
+def used_for() -> dict[str, str]:
+    """Each car's name, and whether it is for practice or for the test."""
+    listing = json.loads((ROOT / "results" / "nhtsa-download.json").read_text(encoding="utf-8"))
+    return {car["used"]: car["for"] for car in listing["cars"].values()}
+
+
+def as_row(r: dict, car: str, name: str) -> dict:
+    boxes = [k for k in ("crash", "fire") if r[k]]
+    boxes += ["hurt"] * bool(r["numberOfInjuries"] or r["numberOfDeaths"])
+    return {"report": r["odiNumber"], "car": car, "for": name, "harm": harm(r), "boxes": boxes}
+
+
 def pick() -> list[dict]:
     """Two reports with harm and two without, from each car, by chance."""
-    listing = json.loads((ROOT / "results" / "nhtsa-download.json").read_text(encoding="utf-8"))
-    use = {car["used"]: car["for"] for car in listing["cars"].values()}
+    use = used_for()
     chance, rows = random.Random(SEED), []
     for car, reports in sorted(read_reports().items()):
         for wanted in (True, False):
             group = sorted((r for r in reports if harm(r) == wanted), key=lambda r: r["odiNumber"])
-            for r in chance.sample(group, 2):
-                boxes = {"crash": r["crash"], "fire": r["fire"]}
-                hurt = bool(r["numberOfInjuries"] or r["numberOfDeaths"])
-                rows.append(
-                    {"report": r["odiNumber"], "car": car, "for": use[car], "harm": wanted}
-                    | {"boxes": [k for k, v in boxes.items() if v] + ["hurt"] * hurt}
-                )
+            rows += [as_row(r, car, use[car]) for r in chance.sample(group, 2)]
+    return rows
+
+
+def pick_again() -> list[dict]:
+    """The second round, from reports that the first did not use. Practice cars give two with harm
+    and four without, test cars two and two. What a car lacks comes from others, by chance."""
+    used = {r["report"] for r in json.loads(SAMPLE.read_text(encoding="utf-8"))}
+    use, cars, chance, rows = (
+        used_for(),
+        sorted(read_reports().items()),
+        random.Random(SEED + 1),
+        [],
+    )
+    for name, without in (("practice", 4), ("test", 2)):
+        for wanted, each in ((True, 2), (False, without)):
+            left, chosen = [], []
+            for car, reports in cars:
+                if use[car] != name:
+                    continue
+                group = [r for r in reports if harm(r) == wanted and r["odiNumber"] not in used]
+                group.sort(key=lambda r: r["odiNumber"])
+                chance.shuffle(group)
+                chosen += [as_row(r, car, f"{name}-2") for r in group[:each]]
+                left += [as_row(r, car, f"{name}-2") for r in group[each:]]
+            lacking = each * sum(use[car] == name for car, _ in cars) - len(chosen)
+            rows += chosen + chance.sample(left, lacking)
     return rows
 
 
 def sample(name: str) -> list[dict]:
-    return [r for r in json.loads(SAMPLE.read_text(encoding="utf-8")) if r["for"] == name]
+    path = SAMPLE_2 if name.endswith("-2") else SAMPLE
+    return [r for r in json.loads(path.read_text(encoding="utf-8")) if r["for"] == name]
 
 
 def texts() -> dict[int, str]:
@@ -176,14 +211,15 @@ def passes(counted: dict[str, dict[str, int]], version: str = "after") -> list[b
 
 if __name__ == "__main__":
     command, *rest = sys.argv[1:]
-    if command == "pick":
-        rows = ",\n".join(json.dumps(r) for r in pick())
-        SAMPLE.write_text(f"[\n{rows}\n]\n", encoding="utf-8", newline="\n")
+    if command in ("pick", "pick-again"):
+        path = SAMPLE if command == "pick" else SAMPLE_2
+        rows = ",\n".join(json.dumps(r) for r in (pick() if path == SAMPLE else pick_again()))
+        path.write_text(f"[\n{rows}\n]\n", encoding="utf-8", newline="\n")
     elif command == "run":
         run(*rest)
     else:
         counted = count(rest[0])
         for version, numbers in counted.items():
             print(version, numbers)
-        if rest[0] == "test" and len(answers("test")) == 3 * len(sample("test")):
+        if rest[0][:4] == "test" and len(answers(rest[0])) == 3 * len(sample(rest[0])):
             print("pass marks 1, 2, 3:", passes(counted))
