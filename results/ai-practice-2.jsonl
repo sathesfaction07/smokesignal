@@ -1,0 +1,120 @@
+{"version": "after", "report": 11228498, "harm": true, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 11073000, "harm": true, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 11053829, "harm": true, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 11072071, "harm": true, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 41.0}
+{"version": "after", "report": 10721154, "harm": true, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 11045273, "harm": true, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 41.8}
+{"version": "after", "report": 11551671, "harm": true, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 19.2}
+{"version": "after", "report": 10882742, "harm": true, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 20.7}
+{"version": "after", "report": 11090905, "harm": true, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 15.8}
+{"version": "after", "report": 10712318, "harm": true, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 11121719, "harm": true, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 11404412, "harm": true, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 10984881, "harm": true, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 24.9}
+{"version": "after", "report": 11363001, "harm": true, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 11149897, "harm": true, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 22.4}
+{"version": "after", "report": 11078561, "harm": true, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 33.9}
+{"version": "after", "report": 11157027, "harm": true, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 16.6}
+{"version": "after", "report": 11672272, "harm": true, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 11051040, "harm": true, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 26.4}
+{"version": "after", "report": 11151610, "harm": true, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 10759452, "harm": false, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 20.1}
+{"version": "after", "report": 11316514, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 13.6}
+{"version": "after", "report": 11394977, "harm": false, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 30.7}
+{"version": "after", "report": 11489045, "harm": false, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 27.8}
+{"version": "after", "report": 10954485, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 14.9}
+{"version": "after", "report": 11705063, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 29.6}
+{"version": "after", "report": 11427842, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 12.2}
+{"version": "after", "report": 11014926, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 13.2}
+{"version": "after", "report": 11280336, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 16.8}
+{"version": "after", "report": 11191253, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 15.9}
+{"version": "after", "report": 11459729, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 16.4}
+{"version": "after", "report": 11092555, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 9.2}
+{"version": "after", "report": 11462052, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 11.8}
+{"version": "after", "report": 11075106, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 11.1}
+{"version": "after", "report": 11578250, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 12.1}
+{"version": "after", "report": 11537075, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 11.6}
+{"version": "after", "report": 11415187, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 37.8}
+{"version": "after", "report": 11084386, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 10.0}
+{"version": "after", "report": 11245029, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 13.3}
+{"version": "after", "report": 11021590, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 12.0}
+{"version": "after", "report": 11382949, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 11.2}
+{"version": "after", "report": 11405405, "harm": false, "level": "HIGH", "sent": true, "judged_by": "word rules", "seconds": 0.0}
+{"version": "after", "report": 11472211, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 11.0}
+{"version": "after", "report": 11428055, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 14.2}
+{"version": "after", "report": 11090145, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 8.9}
+{"version": "after", "report": 11388699, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 10.8}
+{"version": "after", "report": 11580237, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 11.8}
+{"version": "after", "report": 11288659, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 18.8}
+{"version": "after", "report": 10959615, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 12.2}
+{"version": "after", "report": 11723218, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 38.7}
+{"version": "after", "report": 10836790, "harm": false, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 29.6}
+{"version": "after", "report": 11166624, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 53.2}
+{"version": "after", "report": 11074089, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 24.8}
+{"version": "after", "report": 10746978, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 19.2}
+{"version": "after", "report": 11485028, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 15.2}
+{"version": "after", "report": 11132992, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 17.0}
+{"version": "after", "report": 11503624, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 29.2}
+{"version": "after", "report": 11362704, "harm": false, "level": "LOW", "sent": false, "judged_by": "ai", "seconds": 16.1}
+{"version": "after", "report": 11432650, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "ai", "seconds": 22.1}
+{"version": "after", "report": 10676403, "harm": false, "level": "HIGH", "sent": true, "judged_by": "ai", "seconds": 38.5}
+{"version": "rules", "report": 11228498, "harm": true, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11073000, "harm": true, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11053829, "harm": true, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11072071, "harm": true, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 10721154, "harm": true, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11045273, "harm": true, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11551671, "harm": true, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 10882742, "harm": true, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11090905, "harm": true, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 10712318, "harm": true, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11121719, "harm": true, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11404412, "harm": true, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 10984881, "harm": true, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11363001, "harm": true, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11149897, "harm": true, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11078561, "harm": true, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11157027, "harm": true, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11672272, "harm": true, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11051040, "harm": true, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11151610, "harm": true, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 10759452, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11316514, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11394977, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11489045, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 10954485, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11705063, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11427842, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11014926, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11280336, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11191253, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11459729, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11092555, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11462052, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11075106, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11578250, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11537075, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11415187, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11084386, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11245029, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11021590, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11382949, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11405405, "harm": false, "level": "HIGH", "sent": true, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11472211, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11428055, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11090145, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11388699, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11580237, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11288659, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 10959615, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11723218, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 10836790, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11166624, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11074089, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 10746978, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11485028, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11132992, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11503624, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11362704, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 11432650, "harm": false, "level": "MEDIUM", "sent": false, "judged_by": "rules", "seconds": 0.0}
+{"version": "rules", "report": 10676403, "harm": false, "level": "LOW", "sent": false, "judged_by": "rules", "seconds": 0.0}
