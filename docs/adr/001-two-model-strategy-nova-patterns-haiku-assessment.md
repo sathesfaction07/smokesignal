@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted
+Accepted. Changed in part by [ADR 004](004-the-ai-reads-code-decides.md): Nova Micro now also reads each review, and Haiku no longer
+decides alone how dangerous a product is.
 
 ## Context
 

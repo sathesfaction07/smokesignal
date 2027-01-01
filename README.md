@@ -122,14 +122,16 @@ This is the real program with its paid AI switched off and no email sent: [run i
 
 ## How It Works
 
-**Stage 1: Triage (word rules, free).** [`agents/rules.py`](agents/rules.py) reads every review for five kinds of problem: safety, quality, packaging, not as described, and disappointment. It matches whole words only, and a denied problem ("never overheated") does not count. Safety is split in two:
+**Stage 1: Triage (word rules, free, then an AI reader).** [`agents/rules.py`](agents/rules.py) reads every review for five kinds of problem: safety, quality, packaging, not as described, and disappointment. It matches whole words only, and a denied problem ("never overheated") does not count. Safety is split in two:
 
 - an **incident** says something happened: a fire, a shock, an injury, an alarm that stayed silent;
 - a **concern** says something might: "sharp edges", "looks dangerous".
 
+The rules know phrases, not meaning. So the AI then reads every review in which they found no harm, one at a time ([`agents/reader.py`](agents/reader.py), Amazon Nova Micro, about $0.0006 for 20 reviews). It says what harm the review names and whether it really happened. "My car went through the fence" counts. "It almost hit me" does not.
+
 **Stage 2: Patterns (Amazon Nova Micro, about $0.001).** Groups the complaints into three to five themes. Reviews that mention danger go into the prompt first, so a long list can never push them out.
 
-**Stage 3: Assessment (Claude Haiku 4.5, about $0.003).** Judges the risk as LOW, MEDIUM, HIGH or CRITICAL and explains why. It is shown the safety reports word for word.
+**Stage 3: Assessment (Claude Haiku 4.5, about $0.003).** Weighs the risk as LOW, MEDIUM, HIGH or CRITICAL and explains why, between two limits that stage 1 sets. It is shown the safety reports word for word.
 
 **Stage 4: Action (fixed rules, free).**
 
@@ -144,7 +146,7 @@ This is the real program with its paid AI switched off and no email sent: [run i
 
 ### The safety floor
 
-The word rules set the lowest level a product may get. The AI can raise it but not lower it.
+What the reviews say sets the lowest level a product may get, whether the word rules found it or the AI read it. No AI can lower it.
 
 | What the reviews say | Lowest level |
 |:--|:--|
@@ -154,9 +156,11 @@ The word rules set the lowest level a product may get. The AI can raise it but n
 
 Without an incident, the share of reviews that complain decides: from 15% MEDIUM, from 25% HIGH, from 40% CRITICAL. Fewer than three complaints never go above MEDIUM, because two out of four is not a pattern. Mild complaints alone, such as dented boxes, stop at HIGH.
 
+**An AI's opinion alone alerts nobody.** HIGH and CRITICAL need a review that says harm happened, or enough complaints. Without either, the AI's assessment stops at MEDIUM.
+
 ### When the AI is not available
 
-If Bedrock is down, the daily budget is spent, or the AI's answer has no valid risk level, the word rules do stages 2 and 3. The result says so ("Assessed by the word rules, not AI") and why. Such a stand-in result is not kept for the day, so the next try can get the AI's answer.
+If Bedrock is down, the daily budget is spent, or the AI's answer has no valid risk level, the word rules do its work. The result says so ("Assessed by the word rules, not AI") and why. Such a stand-in result is not kept for the day, so the next try can get the AI's answer.
 
 ---
 
@@ -167,8 +171,11 @@ If Bedrock is down, the daily budget is spent, or the AI's answer has no valid r
 ```bash
 python check.py reviews.csv --local                    # word rules only: free, no AWS, no email
 python check.py reviews.json --local --out results.json
+python check.py reviews.csv --ollama                   # free AI on this computer: no AWS, no email
 python check.py reviews.csv                            # with the paid AI and email alerts
 ```
+
+For `--ollama`, install [Ollama](https://ollama.com) and run `ollama pull qwen3:8b` once (5 GB). On a laptop without a graphics card it needs about 15 seconds for each review.
 
 A CSV file needs the columns `asin` and `body`; `product_name`, `rating` and `title` are used if present. A JSON file looks like [`sample_data/product_reviews_us.json`](sample_data/product_reviews_us.json).
 
@@ -203,6 +210,8 @@ Environment variables, or a `.env` file in this folder:
 | Variable | Default | Meaning |
 |:--|:--|:--|
 | `SMOKESIGNAL_LOCAL` | off | `1` means word rules only: no AI, no email, no AWS |
+| `SMOKESIGNAL_AI` | `bedrock` | `ollama` means a free AI on this computer: no AWS, no email, and no review leaves it |
+| `OLLAMA_MODEL`, `OLLAMA_URL`, `OLLAMA_TIMEOUT` | `qwen3:8b`, `http://127.0.0.1:11434`, `300` | Which free model, where it runs, and how many seconds one answer may take |
 | `DAILY_BUDGET_USD` | `1.00` | Daily limit on AI spending; after it, the word rules take over |
 | `SNS_TOPIC_ARN` | none | Where email alerts go. Without it, no email is sent and the result says so |
 | `AWS_PROFILE`, `AWS_REGION` | none, `us-east-1` | Which AWS account and region |
@@ -241,7 +250,7 @@ The tests run on Python 3.10 to 3.12 and on Windows. Bedrock, SNS and CloudWatch
 
 **Two models, not one.** Grouping complaints is simple work, so a very cheap model does it. Judging risk is not, so a stronger one does that. See [ADR 001](docs/adr/001-two-model-strategy-nova-patterns-haiku-assessment.md).
 
-**Rules around the AI, not only before it.** Rules decide what must never be missed (the floor) and what happens next (the action). The AI judges what lies between. The parts a safety team must be able to explain are fixed, tested and free.
+**The AI reads, code decides.** The AI says what each review reports. Rules decide what that means and what happens next. See [ADR 004](docs/adr/004-the-ai-reads-code-decides.md). The parts a safety team must be able to explain are fixed, tested and free.
 
 **A stand-in answer instead of an error.** In safety work, no answer is worse than a cautious one. But it must be labelled, or an outage looks like good news. See [ADR 002](docs/adr/002-deterministic-fallbacks-not-user-errors.md).
 
@@ -258,7 +267,9 @@ check.py                    checks a file of reviews
 evaluate.py                 scores the word rules on labelled reviews
 config.py                   models, prices, marketplaces
 agents/rules.py             the word rules
-agents/review_analyzer.py   the four stages and the safety floor
+agents/reader.py            the AI that reads each review
+agents/ollama.py            the free AI on this computer
+agents/review_analyzer.py   the four stages and the two limits
 agents/review_fetcher.py    reads product pages with Chrome
 agents/strands_agent.py     the separate agent example
 monitoring/                 spending limit, same-day results, JSON logs

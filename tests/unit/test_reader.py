@@ -12,8 +12,8 @@ FIRE = {"title": "", "body": "It caught fire while charging.", "rating": 1.0}
 GOOD = {"title": "Good", "body": "It works well and I am happy with it.", "rating": 5.0}
 
 
-def said(harm="none", happened="yes", could_hurt=False):
-    answer = {"what_happened": "It hit a fence", "did_it_happen": happened}
+def said(harm="none", came_about="happened", could_hurt=False):
+    answer = {"what_happened": "It hit a fence", "came_about": came_about}
     return json.dumps({**answer, "harm": harm, "could_hurt": could_hurt})
 
 
@@ -53,9 +53,9 @@ def test_it_reads_only_what_the_rules_have_not_settled_and_takes_nothing_back(ai
     assert (triage["safety_incidents"], triage["read_by_ai"]) == (1, 1)
 
 
-@pytest.mark.parametrize("happened", ["nearly", "no"])
-def test_a_near_miss_or_a_fear_is_not_harm(ai, happened):
-    ai(said("crash", happened, could_hurt=True))
+@pytest.mark.parametrize("came_about", ["nearly", "feared", "denied"])
+def test_a_near_miss_or_a_fear_is_not_harm(ai, came_about):
+    ai(said("crash", came_about, could_hurt=True))
     triage = run_triage([FENCE])
     assert (triage["safety_incidents"], triage["safety_floor"]) == (0, "MEDIUM")
 

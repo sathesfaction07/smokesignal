@@ -74,7 +74,7 @@ def test_too_much_text_is_an_error_not_a_guess(server):
 
 
 def test_no_email_and_no_aws(server):
-    reading = {"what_happened": "Fire", "did_it_happen": "yes", "harm": "fire", "could_hurt": True}
+    reading = {"what_happened": "", "came_about": "happened", "harm": "fire", "could_hurt": True}
     server((200, json.dumps({**reading, "level": "HIGH", "patterns": []})))
     result = analyze_reviews_data(REVIEWS)  # a call to AWS would raise, see conftest.py
     assert result["decision"] == "FLAG_FOR_REVIEW"

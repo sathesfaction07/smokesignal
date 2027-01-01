@@ -48,6 +48,22 @@ Repeated texts and texts under 20 characters are left out. The report numbers ar
 **The model.** `qwen3:8b` in [Ollama](https://ollama.com), free, on a laptop without a graphics card. It does the work of both
 paid models. This says nothing about the paid ones, which stay unmeasured.
 
+**The repair,** settled on practice reports only ([ADR 004](adr/004-the-ai-reads-code-decides.md)). The AI now reads each report
+itself, unless the word rules have already found harm in it, and says whether harm happened. Code sets the level. It took three
+versions of the instructions. On the 40 practice reports:
+
+| | Harm that reached a person | No harm, but a person was alerted |
+|:--|--:|--:|
+| Word rules alone | 8 of 20 | 0 of 20 |
+| Today's AI step | 15 of 20 | 8 of 20 |
+| Repaired, first instructions | 19 of 20 | 3 of 20 |
+| Repaired, second | 19 of 20 | 3 of 20 |
+| Repaired, third and final | 20 of 20 | 1 of 20 |
+
+These numbers flatter the repair, because it was made with these reports. In the test, the two later steps of the repaired program are
+left out to save time. For a single report they cannot change whether a person is alerted, and a test proves it
+(`tests/unit/test_reader.py`).
+
 **Pass marks** for the repaired step, out of 60 reports with harm and 60 without:
 
 1. At least 51 of the 60 with harm reach a person.

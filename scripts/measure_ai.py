@@ -18,6 +18,7 @@ import os
 import random
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,6 +87,32 @@ def answers(name: str) -> dict[tuple[str, int], dict]:
     return {(a["version"], a["report"]): a for a in map(json.loads, lines)}
 
 
+def judge(text: str) -> tuple[str, str, dict]:
+    """The level, who decided it, and everything else the program said about one report."""
+    from agents import review_analyzer as program
+
+    reviews = [{"title": "", "body": text, "rating": None}]
+    if program._local_mode or not hasattr(program, "_read_with_ai"):
+        result = program.analyze_reviews_data({"reviews": reviews})
+        return result["assessment"]["level"], result["assessment"]["assessed_by"], result
+    # The repaired version. For one report, the two later stages cannot change whether a person is
+    # alerted (tests/unit/test_reader.py), so they are left out to save an hour.
+    said = program._read_with_ai(reviews)
+    scan = program._keyword_scan(reviews, said)
+    level = program._rule_based_assessment({**scan, "total_reviews": 1})["level"]
+    found_by_rules = program.read_review(reviews[0])["incident"]
+    return level, "ai" if said else "word rules" if found_by_rules else "rules", said.get(0, {})
+
+
+def model_is_there() -> bool:
+    from agents import ollama
+
+    try:
+        return urllib.request.urlopen(f"{ollama.OLLAMA_URL}/api/version", timeout=20).status == 200
+    except OSError:
+        return False
+
+
 def run(name: str, version: str) -> None:
     from agents import review_analyzer
 
@@ -104,17 +131,16 @@ def run(name: str, version: str) -> None:
                 continue
             began = time.time()
             with contextlib.redirect_stdout(io.StringIO()):
-                result = review_analyzer.analyze_reviews_data(
-                    {"reviews": [{"title": "", "body": words[row["report"]], "rating": None}]}
-                )
-            judged = result["assessment"]
+                level, judged_by, result = judge(words[row["report"]])
+            if version != "rules" and not model_is_there():
+                sys.exit("The model has gone. Nothing was noted for this report; run it again.")
             answer = {
                 "version": version,
                 "report": row["report"],
                 "harm": row["harm"],
-                "level": judged["level"],
-                "sent": judged["level"] in ("HIGH", "CRITICAL"),
-                "judged_by": judged["assessed_by"],
+                "level": level,
+                "sent": level in ("HIGH", "CRITICAL"),
+                "judged_by": judged_by,
                 "seconds": round(time.time() - began, 1),
             }
             out.write(json.dumps(answer) + "\n")

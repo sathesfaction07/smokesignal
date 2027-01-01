@@ -6,16 +6,16 @@ The early warning is one file, `early.py`. It uses only the word rules in `agent
 ```
 reviews.csv / .json ── check.py ─┐
                                  ├─> 1 triage ─> 2 patterns ─> 3 assessment ─> 4 action ─> result
-product codes ─ app.py ─ Chrome ─┘    rules       Nova Micro    Claude Haiku     rules      email if HIGH
-                                        │                            ▲                       or CRITICAL
-                                        └────── safety floor ────────┘
+product codes ─ app.py ─ Chrome ─┘    rules, then Nova Micro    Claude Haiku     rules      email if HIGH
+                                      Nova Micro                     ▲                       or CRITICAL
+                                        └── lowest and highest level ┘
 ```
 
 ## The pipeline (`agents/review_analyzer.py`)
 
 | Stage | Function | Returns |
 |:--|:--|:--|
-| 1 | `run_triage_agent` | Counts per category, share of complaints, `severity`, `safety_incidents`, `safety_concerns`, `safety_floor`, `safety_quotes`, `unread_reviews` |
+| 1 | `run_triage_agent` | Counts per category, share of complaints, `severity`, `safety_incidents`, `safety_concerns`, `safety_floor`, `safety_quotes`, `unread_reviews`, `read_by_ai` |
 | 2 | `run_pattern_agent` | A list of themes, as text |
 | 3 | `run_safety_agent` | `level`, `primary_concern`, observations, `reasoning`, `is_life_safety_risk`, `assessed_by` ("ai" or "rules") and `why_rules` |
 | 4 | `run_action_agent` | `decision` and `actions_taken` |
@@ -24,11 +24,13 @@ product codes ─ app.py ─ Chrome ─┘    rules       Nova Micro    Claude H
 
 **Triage** reads each review with `agents/rules.py`. A match counts only on whole words, and only if no negation touches it. "It never overheated" does not count; "I can't believe it caught fire" does. Phrases about a silent alarm count only in a review about an alarm or detector. One- and two-star reviews with no known words still count as unhappy.
 
+**Then the AI reads each review by itself** (`agents/reader.py`), if the word rules found no harm in it. It names the worst harm in the review and says whether it happened, nearly happened, is only feared or is denied. Harm that happened counts like an incident the rules found. A fault that could injure somebody counts as a concern. What the rules found is never taken back. At most 100 reviews of a product are read, those with a complaint first. If the AI cannot be reached, it is not asked again for that product, and the rules stand alone. See [ADR 004](docs/adr/004-the-ai-reads-code-decides.md).
+
 **The prompt for stage 2** holds up to 24,000 characters. Incidents go in first, then concerns and reviews in other languages, then other complaints, then the rest. If some are left out, the model is told how many.
 
-**The safety floor** (`_apply_safety_floor`) is applied to every AI answer. If the AI says less than the floor, the level is raised and the reasoning begins "Raised from LOW to HIGH".
+**Two limits** (`_apply_limits`) hold every answer of the AI in stage 3. If it says less than the safety floor, the level is raised and the reasoning begins "Raised from LOW to HIGH". If it says HIGH or CRITICAL although no review describes harm and too few complain, the level is held at MEDIUM and the reasoning begins "Held at MEDIUM".
 
-**Review text is untrusted.** The prompts say so, but the real protection is that instructions hidden in a review cannot lower the floor, and the model's answer can only choose one of four levels.
+**Review text is untrusted.** The prompts say so, but the real protection is that instructions hidden in a review cannot take back what the word rules found or what another review says, and the model's answer can only choose one of four levels. A review can still talk the AI out of harm that only the AI would have seen in it.
 
 ## The web server (`app.py`)
 
