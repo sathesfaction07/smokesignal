@@ -114,20 +114,24 @@ Nothing was changed after seeing these scores. The next repair is tested on othe
 
 ## Second round: the plan
 
-Written on 1 January 2027, after the first results and before the AI had read any of the new reports.
+Written on 1 January 2027, after the first results and before the AI had read any of the new test reports.
 
 **The repair.** When the AI claims that harm happened, it now gets a second question: which of these things took place? The list also
 holds harmless answers, such as "it stopped, stalled or lost power" and "a part broke". In the first round the AI's own
 summaries were right ("engine stopped on freeway, requiring towing"), but every answer it could give next was a kind of harm, and it
-chose "crash". I worked the question out on the 51 reports of the first test in which the AI had claimed harm. It kept 33 of
-34 with harm and dropped 11 of 17 without. I also tried two other wordings, a yes-or-no question and a third question that asks for the
-customer's own words. None of them was better.
+chose "crash". I worked the question out on reports whose scores were already known.
+
+It took two steps. The first list of answers kept 33 of the 34 reports with harm in which the AI had claimed harm, and dropped 11 of
+17 without. On the 60 new practice reports it found 19 of 20 with harm, and raised 6 false alarms in 40. That is too close to the
+limit, so I made the list more exact before using the test reports: what it hit, and a harmless twin for each kind of harm, such as
+"a safety device failed, or went off, with no collision and no fire". Of all 71 known claims, the final list keeps 41 of 43 with harm and
+drops 24 of 28 without. Yes-or-no questions, a third question for the customer's own words, and letting the model think first
+(over four minutes for each report on this laptop) were tried too, and were no better or too slow.
 
 **New reports,** drawn by chance from the same download, none of them used before
 ([results/ai-sample-2.json](../results/ai-sample-2.json)):
 
-- 60 for practice, from the 10 practice cars: 20 with harm and 40 without. They show whether the repair works on reports it wasn't
-  made with.
+- 60 for practice, from the 10 practice cars: 20 with harm and 40 without.
 - 120 for the test, from the 30 test cars: 60 with harm and 60 without. One car had a single unused report with harm, so another car
   gives one more.
 

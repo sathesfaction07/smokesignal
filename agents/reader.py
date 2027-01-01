@@ -70,20 +70,25 @@ SHAPE = {
 # The second look: what can be picked, and the kind of harm that it is.
 EVENTS = {
     "a person was hurt, got ill or died": "injury",
-    "it ran into something or somebody, or was hit": "crash",
-    "it left the road or rolled over": "crash",
+    "it and another vehicle, or a person or an animal, hit each other": "crash",
+    "it hit a wall, a fence, a pole, a curb or another object": "crash",
+    "it ran off the road out of control, or rolled over": "crash",
     "there were flames, smoke, a burning smell or an explosion": "fire",
-    "something burned or melted": "fire",
+    "it melted, scorched or burned something": "fire",
     "a person got an electric shock": "shock",
     "something sharp or foreign was in food or in the body": "object",
-    "a safety device did nothing in a real accident or fire": "silent alarm",
+    "there was a collision or a fire, and a safety device did nothing": "silent alarm",
 }
+# Each kind of harm has harmless twins here, so that the true answer is always on offer.
 HARMLESS = [
     "it stopped, stalled or lost power",
-    "it moved, braked or steered wrongly, but hit nothing",
-    "a part broke, leaked, came loose, fell off or went off by itself",
+    "it rolled, braked, steered or moved wrongly, and hit nothing",
+    "a part cracked, broke, leaked, came loose, fell off or went off by itself",
+    "it ran too hot, or used up its oil, fuel or battery",
     "a warning light, a noise or a smell of something else",
-    "it was found to be faulty, or wore out or used too much",
+    "it was found to be faulty, or wore out too soon",
+    "a safety device failed, or went off, with no collision and no fire",
+    "it left people stranded, pulled over at the roadside, or had to be towed",
     "a near miss, or a fear of what could happen",
     "bad service, delivery, price or quality",
 ]

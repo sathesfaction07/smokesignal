@@ -17,10 +17,10 @@ def said(harm="none", came_about="happened", could_hurt=False):
     return json.dumps({**answer, "harm": harm, "could_hurt": could_hurt})
 
 
-HIT = "it ran into something or somebody, or was hit"
+HIT = "it hit a wall, a fence, a pole, a curb or another object"
 HURT = "a person was hurt, got ill or died"
 STALLED = "it stopped, stalled or lost power"
-BROKE = "a part broke, leaked, came loose, fell off or went off by itself"
+BROKE = "a part cracked, broke, leaked, came loose, fell off or went off by itself"
 
 
 def picked(*events):
@@ -152,3 +152,8 @@ def test_an_engine_that_died_alerts_nobody(ai):
     ai(said("crash"), second=picked(STALLED))
     triage = run_triage([FENCE])
     assert (triage["safety_incidents"], triage["safety_floor"]) == (0, "MEDIUM")
+
+
+def test_the_answers_used_in_these_tests_are_on_the_list():
+    assert {HIT, HURT} <= set(reader.EVENTS) and {STALLED, BROKE} <= set(reader.HARMLESS)
+    assert set(reader.EVENTS.values()) == set(reader.HARM)
