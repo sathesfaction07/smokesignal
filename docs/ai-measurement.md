@@ -21,3 +21,58 @@ Written on 1 January 2027, before any report about them was downloaded.
 - The download stops at 50 MB. It takes one model of each maker in turn, so a stop would not leave out whole makers.
 - The reports themselves stay out of this repository, and the vehicle numbers (VIN) are dropped before anything is saved. What
   is published: report numbers, labels and results.
+
+**What came back:** 23 MB about 40 cars, listed in
+[results/nhtsa-download.json](../results/nhtsa-download.json). NHTSA has no reports under "F-150", so the Ford Focus took its place.
+
+## The plan
+
+Written on 1 January 2027, before any AI had read a report. I had read reports about the practice cars only.
+
+**What is tested.** Smokesignal emails a person when it judges something HIGH or CRITICAL. Its own rule is that one report of a
+fire or an injury is enough, and a mere worry is not, because people stop reading alerts that come for everything. So each
+report goes through the whole program by itself, and the question is: does a person get the email?
+
+**The reports.** 120 for the test: from each of the 30 test cars, chance picks 2 with harm and 2 without. *Harm* means the
+owner ticked crash or fire, or gave a number of injured or dead. 40 for practice, picked the same way from the 10 practice cars.
+Repeated texts and texts under 20 characters are left out. The report numbers are in
+[results/ai-sample.json](../results/ai-sample.json), and anybody can look them up at NHTSA.
+
+**What is compared**
+
+- *Word rules alone,* as in the free mode.
+- *Today's AI step:* the AI gets a summary made by the word rules, a list of themes, and quotes from the reviews the rules found.
+- *A repaired AI step,* worked out on the practice cars only and committed before the test. My guess at the fault: what the rules
+  miss, the AI hardly sees, and nobody tells it what deserves an email.
+
+**The model.** `qwen3:8b` in [Ollama](https://ollama.com), free, on a laptop without a graphics card. It does the work of both
+paid models. This says nothing about the paid ones, which stay unmeasured.
+
+**Pass marks** for the repaired step, out of 60 reports with harm and 60 without:
+
+1. At least 51 of the 60 with harm reach a person.
+2. At most 9 of the 60 without harm do.
+3. More of the 120 are right than with the word rules alone, and more than with today's AI step.
+
+One run each. Published either way, and nothing is changed after seeing a test score.
+
+**The boxes are not perfect.** On the practice cars some owners tick "crash" and never mention one, and others describe smoke
+and tick nothing. That is why the marks are not 60 and 0. As a second opinion, an AI assistant (Claude, which also wrote the
+repair) reads the 120 texts after the repair is final and before the test, without seeing the boxes, and notes whether the
+words themselves say that somebody was hurt, or that there was a crash, a fire, smoke or a burning smell. Both counts are published. The pass marks use the boxes.
+
+**Limits known beforehand.** The word rules were written for things sold in a shop, not for cars, and do not know the word
+"crash". The program normally judges many reviews together, here one at a time. These are complaints, so there are no happy
+customers among them. It is one small model.
+
+## A question that was dropped
+
+Would Smokesignal have raised the alarm on cars that were recalled later, and stayed calm on the others? The counts alone say
+that this cannot be tested fairly here. Nearly every car has some recall, so I counted only those where the recall names a fire
+risk and came in 2017 or later: 13 of the 30 test cars. But
+
+- 4,482 reports came in before those recalls. At about 20 seconds each, the model would need a full day for these 13 cars alone,
+  and more for the 17 to compare with;
+- the cars without such a recall have reports of fires too, 48 for the Hyundai Sonata. To call that many or few, one would have
+  to know how many of each car are on the road, and NHTSA's reports don't say;
+- with 13 cars against 17, one car more or less changes the result by 6 to 8 points.

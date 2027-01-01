@@ -1,0 +1,247 @@
+{
+ "cars": {
+  "Toyota Camry": {
+   "used": "Toyota Camry",
+   "for": "test",
+   "complaints": 273,
+   "recalls": 1
+  },
+  "Honda Accord": {
+   "used": "Honda Accord",
+   "for": "practice",
+   "complaints": 606,
+   "recalls": 5
+  },
+  "Ford F-150": {
+   "used": "Ford Focus",
+   "for": "test",
+   "complaints": 1037,
+   "recalls": 9
+  },
+  "Chevrolet Silverado 1500": {
+   "used": "Chevrolet Silverado 1500",
+   "for": "test",
+   "complaints": 1199,
+   "recalls": 11
+  },
+  "Nissan Altima": {
+   "used": "Nissan Altima",
+   "for": "test",
+   "complaints": 964,
+   "recalls": 10
+  },
+  "Jeep Cherokee": {
+   "used": "Jeep Cherokee",
+   "for": "test",
+   "complaints": 1798,
+   "recalls": 11
+  },
+  "Hyundai Sonata": {
+   "used": "Hyundai Sonata",
+   "for": "test",
+   "complaints": 1160,
+   "recalls": 9
+  },
+  "Kia Optima": {
+   "used": "Kia Optima",
+   "for": "test",
+   "complaints": 1020,
+   "recalls": 4
+  },
+  "Subaru Outback": {
+   "used": "Subaru Outback",
+   "for": "test",
+   "complaints": 512,
+   "recalls": 5
+  },
+  "Volkswagen Jetta": {
+   "used": "Volkswagen Jetta",
+   "for": "practice",
+   "complaints": 195,
+   "recalls": 8
+  },
+  "Toyota Corolla": {
+   "used": "Toyota Corolla",
+   "for": "practice",
+   "complaints": 223,
+   "recalls": 1
+  },
+  "Honda Civic": {
+   "used": "Honda Civic",
+   "for": "test",
+   "complaints": 384,
+   "recalls": 1
+  },
+  "Ford Escape": {
+   "used": "Ford Escape",
+   "for": "test",
+   "complaints": 1190,
+   "recalls": 9
+  },
+  "Chevrolet Equinox": {
+   "used": "Chevrolet Equinox",
+   "for": "test",
+   "complaints": 682,
+   "recalls": 2
+  },
+  "Nissan Rogue": {
+   "used": "Nissan Rogue",
+   "for": "practice",
+   "complaints": 555,
+   "recalls": 9
+  },
+  "Jeep Grand Cherokee": {
+   "used": "Jeep Grand Cherokee",
+   "for": "test",
+   "complaints": 1375,
+   "recalls": 10
+  },
+  "Hyundai Elantra": {
+   "used": "Hyundai Elantra",
+   "for": "practice",
+   "complaints": 262,
+   "recalls": 3
+  },
+  "Kia Sorento": {
+   "used": "Kia Sorento",
+   "for": "test",
+   "complaints": 758,
+   "recalls": 3
+  },
+  "Subaru Forester": {
+   "used": "Subaru Forester",
+   "for": "test",
+   "complaints": 619,
+   "recalls": 3
+  },
+  "Volkswagen Passat": {
+   "used": "Volkswagen Passat",
+   "for": "test",
+   "complaints": 244,
+   "recalls": 7
+  },
+  "Toyota RAV4": {
+   "used": "Toyota RAV4",
+   "for": "test",
+   "complaints": 308,
+   "recalls": 4
+  },
+  "Honda CR-V": {
+   "used": "Honda CR-V",
+   "for": "test",
+   "complaints": 678,
+   "recalls": 3
+  },
+  "Ford Explorer": {
+   "used": "Ford Explorer",
+   "for": "practice",
+   "complaints": 1843,
+   "recalls": 9
+  },
+  "Chevrolet Malibu": {
+   "used": "Chevrolet Malibu",
+   "for": "test",
+   "complaints": 271,
+   "recalls": 3
+  },
+  "Nissan Sentra": {
+   "used": "Nissan Sentra",
+   "for": "test",
+   "complaints": 352,
+   "recalls": 3
+  },
+  "Jeep Wrangler": {
+   "used": "Jeep Wrangler",
+   "for": "practice",
+   "complaints": 484,
+   "recalls": 3
+  },
+  "Hyundai Santa Fe": {
+   "used": "Hyundai Santa Fe",
+   "for": "test",
+   "complaints": 256,
+   "recalls": 2
+  },
+  "Kia Soul": {
+   "used": "Kia Soul",
+   "for": "practice",
+   "complaints": 912,
+   "recalls": 4
+  },
+  "Subaru Impreza": {
+   "used": "Subaru Impreza",
+   "for": "test",
+   "complaints": 79,
+   "recalls": 2
+  },
+  "Volkswagen Tiguan": {
+   "used": "Volkswagen Tiguan",
+   "for": "test",
+   "complaints": 62,
+   "recalls": 4
+  },
+  "Toyota Highlander": {
+   "used": "Toyota Highlander",
+   "for": "test",
+   "complaints": 194,
+   "recalls": 2
+  },
+  "Honda Pilot": {
+   "used": "Honda Pilot",
+   "for": "test",
+   "complaints": 110,
+   "recalls": 4
+  },
+  "Ford Fusion": {
+   "used": "Ford Fusion",
+   "for": "test",
+   "complaints": 1072,
+   "recalls": 13
+  },
+  "Chevrolet Cruze": {
+   "used": "Chevrolet Cruze",
+   "for": "practice",
+   "complaints": 254,
+   "recalls": 4
+  },
+  "Nissan Pathfinder": {
+   "used": "Nissan Pathfinder",
+   "for": "test",
+   "complaints": 324,
+   "recalls": 5
+  },
+  "Jeep Renegade": {
+   "used": "Jeep Renegade",
+   "for": "test",
+   "complaints": 513,
+   "recalls": 4
+  },
+  "Hyundai Tucson": {
+   "used": "Hyundai Tucson",
+   "for": "test",
+   "complaints": 230,
+   "recalls": 1
+  },
+  "Kia Sportage": {
+   "used": "Kia Sportage",
+   "for": "test",
+   "complaints": 148,
+   "recalls": 2
+  },
+  "Subaru Legacy": {
+   "used": "Subaru Legacy",
+   "for": "practice",
+   "complaints": 160,
+   "recalls": 3
+  },
+  "Volkswagen Golf": {
+   "used": "Volkswagen Golf",
+   "for": "test",
+   "complaints": 131,
+   "recalls": 12
+  }
+ },
+ "downloaded": "2027-01-01",
+ "year": 2015,
+ "bytes": 22967878
+}
