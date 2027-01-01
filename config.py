@@ -21,6 +21,11 @@ MODEL_ID_TOOLS = "amazon.nova-micro-v1:0"
 # Cross-region inference profile required for invocation:
 MODEL_ID_AGENT = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 
+# ── Free AI on this computer, used instead of Bedrock with SMOKESIGNAL_AI=ollama ──────
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", "300"))  # seconds for one answer
+
 # ── CloudWatch ─────────────────────────────────────────────────────────────────
 CLOUDWATCH_NAMESPACE = "BedrockReviewIntel"
 

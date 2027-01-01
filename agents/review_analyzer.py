@@ -11,6 +11,9 @@ Pipeline (4 stages):
 In local mode (SMOKESIGNAL_LOCAL=1, or use_local_mode()) nothing calls AWS: the word rules do
 stages 2 and 3, no email is sent and no metric is published.
 
+With SMOKESIGNAL_AI=ollama, or use_ollama(), a free model on this computer does the work of both
+paid ones. Nothing calls AWS then either.
+
 Sentiment categories analyzed:
   - Safety (hazards, injury, malfunction)
   - Quality (defective, broke quickly, poor materials)
@@ -25,6 +28,7 @@ import os
 import re
 import sys
 
+from agents import ollama
 from agents.rules import CATEGORIES, read_review, review_text
 from config import CLOUDWATCH_NAMESPACE, MODEL_ID_AGENT, MODEL_ID_TOOLS
 from monitoring.aws import LazyClient
@@ -41,12 +45,33 @@ _cw = LazyClient("cloudwatch")
 _bedrock = LazyClient("bedrock-runtime")
 
 _local_mode = os.environ.get("SMOKESIGNAL_LOCAL", "").strip().lower() in ("1", "true", "yes")
+_ai = os.environ.get("SMOKESIGNAL_AI", "").strip().lower() or "bedrock"
+if _ai not in ("bedrock", "ollama"):  # a typing mistake must not end in a paid call
+    raise ValueError(f'SMOKESIGNAL_AI must be "bedrock" or "ollama", not "{_ai}"')
 
 
 def use_local_mode(on: bool = True) -> None:
-    """Turn local mode on or off for this process."""
+    """Turn local mode on or off for this process: word rules only."""
     global _local_mode
     _local_mode = on
+
+
+def use_ollama() -> None:
+    """Ask the free model on this computer instead of the paid ones, for this process."""
+    global _ai
+    _ai = "ollama"
+
+
+def _without_aws() -> str | None:
+    """Why nothing may call AWS, if so."""
+    if _local_mode:
+        return "local mode"
+    return "the free AI runs without AWS" if _ai == "ollama" else None
+
+
+def ai_names() -> tuple[str, str]:
+    """The models for stages 2 and 3, as people know them."""
+    return (ollama.OLLAMA_MODEL,) * 2 if _ai == "ollama" else ("Nova Micro", "Claude Haiku 4.5")
 
 
 class LocalModeError(RuntimeError):
@@ -117,6 +142,9 @@ def _say(text: str) -> None:
 def _converse(model_id: str, user_message: str, max_tokens: int, **extra) -> str:
     if _local_mode:
         raise LocalModeError("local mode: no model is called")
+    if _ai == "ollama":
+        system = extra["system"][0]["text"] if "system" in extra else ""
+        return ollama.ask(user_message, max_tokens, system)
     tracker.check_budget()
     response = _bedrock.converse(
         modelId=model_id,
@@ -295,6 +323,7 @@ def _reviews_for_prompt(reviews: list) -> str:
             return 1
         return 2 if seen["categories"] else 3
 
+    most = ollama.MAX_PROMPT_CHARS if _ai == "ollama" else MAX_PROMPT_CHARS
     blocks, used = [], 0
     for review in sorted((r for r in reviews if review_text(r)), key=urgency):
         body = str(review.get("body") or "")
@@ -304,7 +333,7 @@ def _reviews_for_prompt(reviews: list) -> str:
             f"Rating: {review.get('rating') or '?'}★\nTitle: {review.get('title') or ''}\n"
             f"Body: {body}"
         )
-        if blocks and used + len(block) > MAX_PROMPT_CHARS:
+        if blocks and used + len(block) > most:
             break
         blocks.append(block)
         used += len(block)
@@ -315,7 +344,7 @@ def _reviews_for_prompt(reviews: list) -> str:
 
 def run_pattern_agent(review_data: dict) -> list:
     logger.info("Stage 2 — Pattern Analysis starting")
-    _say("\n[Pattern Analysis] Nova Micro identifying themes...")
+    _say(f"\n[Pattern Analysis] {ai_names()[0]} identifying themes...")
     reviews = review_data.get("reviews", [])
     try:
         prompt = (
@@ -430,7 +459,7 @@ def _apply_safety_floor(assessment: dict, triage: dict) -> dict:
 
 def run_safety_agent(triage: dict, patterns: list) -> dict:
     logger.info("Stage 3 — Quality Assessment starting")
-    _say("\n[Quality Assessment] Claude Haiku 4.5 evaluating product health...")
+    _say(f"\n[Quality Assessment] {ai_names()[1]} evaluating product health...")
 
     cats = triage.get("category_breakdown", {})
     cats_str = ", ".join(f"{k}: {v}" for k, v in cats.items() if v > 0) or "none"
@@ -496,8 +525,8 @@ def run_safety_agent(triage: dict, patterns: list) -> dict:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _send_sns_alert(subject: str, message: str) -> str:
-    if _local_mode:
-        return "SNS alert skipped: local mode"
+    if why := _without_aws():
+        return f"SNS alert skipped: {why}"
     if not SNS_TOPIC_ARN:
         return "SNS alert skipped: SNS_TOPIC_ARN is not set"
     try:
@@ -518,8 +547,8 @@ def _alert_status(sns_result: str) -> str:
 
 
 def _publish_cw_metric(metric_name: str, value: float) -> str:
-    if _local_mode:
-        return f"CloudWatch metric skipped: local mode ({metric_name})"
+    if why := _without_aws():
+        return f"CloudWatch metric skipped: {why} ({metric_name})"
     try:
         _cw.put_metric_data(
             Namespace=CLOUDWATCH_NAMESPACE,

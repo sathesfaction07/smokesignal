@@ -126,7 +126,9 @@ def main() -> int:
                     "recalls": len(recalls),
                 }
                 listing |= {"downloaded": str(date.today()), "year": YEAR, "bytes": nhtsa.bytes}
-                LISTING.write_text(json.dumps(listing, indent=1) + "\n", encoding="utf-8")
+                LISTING.write_text(
+                    json.dumps(listing, indent=1) + "\n", encoding="utf-8", newline="\n"
+                )
                 print(car, len(reports), len(recalls), f"{nhtsa.bytes / 1e6:.1f} MB", flush=True)
                 time.sleep(1)
     except TooMuchError as e:

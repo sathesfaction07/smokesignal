@@ -2,9 +2,11 @@
 
   python check.py sample_data/product_reviews_us.json --local
   python check.py reviews.csv --local --out results.json
+  python check.py reviews.csv --ollama
 
---local uses the word rules only: no AWS account, no cost, no email. Without it, the two paid
-models are called and alerts are sent, exactly as in the web app.
+--local uses the word rules only: no AWS account, no cost, no email. --ollama adds a free AI that
+runs on this computer, without AWS or email either. Without them, the two paid models are called and
+alerts are sent, exactly as in the web app.
 
 A JSON file is a list of products, as in sample_data/. A CSV file has one review per row with the
 columns asin, product_name, rating, title and body.
@@ -59,7 +61,9 @@ def main(argv: list[str] | None = None) -> int:
         description="Check a file of product reviews for safety and quality problems."
     )
     parser.add_argument("file", type=Path)
-    parser.add_argument("--local", action="store_true", help="word rules only: free, no AWS")
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--local", action="store_true", help="word rules only: free, no AWS")
+    which.add_argument("--ollama", action="store_true", help="a free AI on this computer, no AWS")
     parser.add_argument("--out", type=Path, help="also save the full results as JSON")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
@@ -72,6 +76,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.local:
         review_analyzer.use_local_mode()
+    if args.ollama:
+        review_analyzer.use_ollama()
 
     results = []
     for product in products:

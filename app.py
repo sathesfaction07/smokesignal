@@ -14,6 +14,7 @@ import re as _re
 from flask import Flask, Response, request, send_from_directory
 
 from agents.review_analyzer import (
+    ai_names,
     build_result,
     run_action_decision,
     run_pattern_analysis,
@@ -196,10 +197,11 @@ def analyze():
 
         yield _progress(asin, "triage", "\U0001f4cb Triage: Scanning for negative signals...")
         triage = run_triage(reviews)
-        yield _progress(asin, "patterns", "\U0001f52c Patterns (Nova Micro): Finding themes...")
+        finder, judge = ai_names()
+        yield _progress(asin, "patterns", f"\U0001f52c Patterns ({finder}): Finding themes...")
         patterns = run_pattern_analysis(reviews, triage)
         yield _progress(
-            asin, "safety", "\U0001f6e1\ufe0f Assessment (Claude Haiku 4.5): Judging the risk..."
+            asin, "safety", f"\U0001f6e1\ufe0f Assessment ({judge}): Judging the risk..."
         )
         safety = run_safety_assessment(reviews, patterns, triage)
         yield _progress(asin, "action", "\u26a1 Action: Deciding next steps...")

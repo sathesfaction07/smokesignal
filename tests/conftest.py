@@ -2,7 +2,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from agents import review_analyzer
+from agents import ollama, review_analyzer
 from monitoring import daily_cache
 from monitoring.token_tracker import tracker
 
@@ -17,6 +17,8 @@ def nothing_real(monkeypatch, tmp_path):
     monkeypatch.setattr("boto3.client", no_aws)
     monkeypatch.setattr(review_analyzer, "SNS_TOPIC_ARN", "arn:aws:sns:us-east-1:0:test")
     monkeypatch.setattr(review_analyzer, "_local_mode", False)
+    monkeypatch.setattr(review_analyzer, "_ai", "bedrock")
+    monkeypatch.setattr(ollama, "OLLAMA_URL", "http://127.0.0.1:9")  # nothing listens there
     monkeypatch.setattr(daily_cache, "CACHE_DIR", tmp_path / "cache")
     monkeypatch.setattr(tracker, "usage", [])
 
