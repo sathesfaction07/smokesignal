@@ -38,6 +38,7 @@ coverage.xml
 
 # Project-specific
 .cache/
+.data/
 cases/
 output/
 
