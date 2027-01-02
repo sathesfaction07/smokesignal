@@ -65,7 +65,9 @@ In a [made-up shop](scripts/how_early.py) one lot of 1,200 packs is bad and sell
 
 This part came first. It needs no dates and no lots.
 
-Reads a product's customer reviews and tells a safety team which products need a person to look, and why. Free word rules find reports of fires, shocks, injuries and faults. Two AI models on Amazon Bedrock then group the complaints and judge the risk. One report of someone being hurt always reaches a person, however good the average rating and whatever the AI says.
+Reads a product's customer reviews and tells a safety team which products need a person to look, and why. Free word rules find reports of fires, shocks, injuries and faults. Two AI models on Amazon Bedrock then group the complaints and judge the risk. One report in which they find that someone was hurt is enough to alert a person, however good the average rating.
+
+**Measured on real reports:** out of 60 reports of crashes, fires and injuries in cars, the free AI passed 52 on to a person. The word rules alone passed on 19. Out of 60 reports without harm, it raised 6 false alarms. [How it was tested, and what went wrong first](docs/ai-measurement.md)
 
 **Try it now, free and with no AWS account:**
 
@@ -127,7 +129,7 @@ This is the real program with its paid AI switched off and no email sent: [run i
 - an **incident** says something happened: a fire, a shock, an injury, an alarm that stayed silent;
 - a **concern** says something might: "sharp edges", "looks dangerous".
 
-The rules know phrases, not meaning. So the AI then reads every review in which they found no harm, one at a time ([`agents/reader.py`](agents/reader.py), Amazon Nova Micro, about $0.0006 for 20 reviews). It says what harm the review names and whether it really happened. "My car went through the fence" counts. "It almost hit me" does not.
+The rules know phrases, not meaning. So the AI then reads every review in which they found no harm, one at a time ([`agents/reader.py`](agents/reader.py), Amazon Nova Micro, about $0.0006 for 20 reviews). It says what harm the review names and whether it really happened. "My car went through the fence" counts. "It almost hit me" does not. If the AI says harm happened, it is asked a second time, with harmless answers such as "it stalled" on the list. Without that, it took breakdowns for crashes.
 
 **Stage 2: Patterns (Amazon Nova Micro, about $0.001).** Groups the complaints into three to five themes. Reviews that mention danger go into the prompt first, so a long list can never push them out.
 
@@ -175,7 +177,7 @@ python check.py reviews.csv --ollama                   # free AI on this compute
 python check.py reviews.csv                            # with the paid AI and email alerts
 ```
 
-For `--ollama`, install [Ollama](https://ollama.com) and run `ollama pull qwen3:8b` once (5 GB). On a laptop without a graphics card it needs about 15 seconds for each review.
+For `--ollama`, install [Ollama](https://ollama.com) and run `ollama pull qwen3:8b` once (5 GB). On a laptop without a graphics card it needs about 15 seconds for each review, and twice as long for one that seems to report harm.
 
 A CSV file needs the columns `asin` and `body`; `product_name`, `rating` and `title` are used if present. A JSON file looks like [`sample_data/product_reviews_us.json`](sample_data/product_reviews_us.json).
 
@@ -222,14 +224,14 @@ Environment variables, or a `.env` file in this folder:
 ## Testing
 
 ```bash
-pytest                          # 240 tests, no AWS needed
+pytest                          # 284 tests, no AWS needed
 python evaluate.py practice     # the word rules on 48 labelled reviews used to tune them
 python evaluate.py held_back    # and on 36 kept back until the rules were settled
 ```
 
 The food reviews in `sample_data/food_reviews.json` (16 for practice, 20 kept back) are tested as well, and all are read as labelled.
 
-The word rules read all 36 kept-back reviews as labelled: 12 incidents, 4 concerns, 8 complaints and 12 harmless ones, including traps such as "it has not caught fire". **Treat that as a check that the rules work as designed, not as accuracy on real reviews.** The reviews are invented, and the same author wrote them and the rules. Real reviews will use words these rules do not know.
+The word rules read all 36 kept-back reviews as labelled: 12 incidents, 4 concerns, 8 complaints and 12 harmless ones, including traps such as "it has not caught fire". **Treat that as a check that the rules work as designed, not as accuracy on real reviews.** The reviews are invented, and the same author wrote them and the rules. Real reports do use words these rules do not know: of 60 real reports of harm in cars, they found 19.
 
 The tests run on Python 3.10 to 3.12 and on Windows. Bedrock, SNS and CloudWatch are replaced by stand-ins. The page reader was tried in a real browser against test pages, not against Amazon.
 
@@ -237,7 +239,8 @@ The tests run on Python 3.10 to 3.12 and on Windows. Bedrock, SNS and CloudWatch
 
 ## Limits
 
-- **The AI's judgement has not been measured.** That needs products a safety team has already investigated. [ENGAGEMENT.md](ENGAGEMENT.md) says how it would be done.
+- **The AI misses some harm.** In the test on real reports it was 8 of 60. It was tested on one free model and on reports about cars, not on shop reviews. The paid models have not been measured.
+- **The test needed two tries.** The first repair of the AI step raised 18 false alarms in 60 and failed its mark. The numbers above are from the second, on new reports.
 - **The word rules lean towards caution.** A cheerful review of a grill that "caught fire on the first match" would be flagged. A person sees the exact words and can dismiss it in seconds.
 - **Mostly English.** The rules also know common incident words in German, French, Spanish and Italian, not checked by native speakers. Reviews they cannot read are counted and shown, and the product is not approved on them without the AI.
 - **Reading product pages is fragile.** Any change to the page can break it.

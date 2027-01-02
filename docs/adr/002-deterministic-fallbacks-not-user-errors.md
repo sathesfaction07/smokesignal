@@ -54,7 +54,8 @@ failure and goes to the fallback.
 - **Testable independently:** Fallback logic is pure Python, easily unit-tested without mocking Bedrock.
 
 **Bad**
-- **Accuracy is unmeasured on real reviews.** The word rules are checked on invented ones only.
+- **The rules alone find little.** On 120 real reports of harm in cars they found 42, with 5 false alarms in 120
+  ([the measurement](../ai-measurement.md)). During an outage most harm told in other words goes unseen.
 - **A wrong model ID or missing permission still produces plausible results.** They are marked as the
   rules' answer, but someone has to look.
 - **The error alarm needs a log shipper.** The app writes JSON logs to its own output.

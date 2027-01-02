@@ -16,20 +16,21 @@ them late, by chance or after a complaint escalates.
 
 | Observed | What it meant |
 |:--|:--|
-| Most reviews contain no complaint at all | Sending every review to a model pays for reading noise. A free keyword pass finds the reviews that matter, and they go to the model first |
+| Most reviews contain no complaint at all | A free keyword pass finds the obvious reports first. A very cheap model then reads the rest one by one, because people describe harm in words no list contains |
 | Grouping complaints into themes is mechanical; judging severity is not | Two models: a very cheap one for grouping, a stronger one for the risk call |
 | "Flag for removal" is a policy decision with legal weight | The final action must come from versioned rules on the model's risk level, not from the model |
 | The team's spend is approved monthly | A hard daily budget, checked before every model call, with a deterministic fallback when it is reached |
-| One report of a fire outweighs a hundred happy reviews | Rules set the lowest level a product may get. The model can raise it, never lower it |
+| One report of a fire outweighs a hundred happy reviews | Rules set the lowest level a product may get. No model can lower it, and none can alert anybody without a review that describes harm or enough complaints |
 | Alert fatigue already exists | Email only for HIGH and CRITICAL; everything else goes to metrics |
 
 ## What was delivered
 
-- A four-stage pipeline: keyword triage (no model), theme grouping (Amazon Nova Micro), risk
-  assessment (Claude Haiku), and a rule-based action decision.
+- A four-stage pipeline: triage (word rules, then Amazon Nova Micro reads each review in which they
+  found no harm), theme grouping (Amazon Nova Micro), risk assessment (Claude Haiku), and a
+  rule-based action decision.
 - A deterministic fallback for each model stage, used on any failure or when the budget is spent.
   It leans towards caution, and the result says that rules, not the model, gave the answer.
-- A safety floor: one report of someone being hurt always reaches a person.
+- A safety floor: one review in which the rules or the model find harm is enough to alert a person.
 - Per-model token and cost tracking with a daily cap, a same-day cache keyed by product and
   marketplace, and alerts through SNS with CloudWatch metrics and alarms.
 - Infrastructure as code (CloudFormation) with an IAM user that may only do what the app needs.
@@ -41,7 +42,8 @@ them late, by chance or after a complaint escalates.
 | Claim | Evidence | Reproduce |
 |:--|:--|:--|
 | Triage catches complaints across five categories | Keyword and rule tests | `pytest tests/unit/test_keyword_triage.py tests/unit/test_rules.py` |
-| One serious report reaches a person, whatever the model says | Safety floor tests | `pytest tests/unit/test_safety_floor.py` |
+| On 120 real reports about cars, a free model passed on 52 of 60 with harm and raised 6 false alarms in 60. Word rules alone: 19 and 4 | [Measurement](docs/ai-measurement.md), pass marks set beforehand, reached at the second attempt | `python scripts/measure_ai.py score test-2` |
+| One serious report that the rules find reaches a person, whatever the model says | Safety floor tests | `pytest tests/unit/test_safety_floor.py` |
 | The word rules read 36 kept-back labelled reviews as labelled. The reviews are invented, by the author of the rules | Labelled reviews | `python evaluate.py held_back` |
 | Actions follow the policy exactly at every boundary | Action decision tests | `pytest tests/unit/test_action_decision.py` |
 | A model outage or a spent budget degrades safely, never errors | Fallback tests | `pytest tests/unit/test_fallbacks.py` |
@@ -50,9 +52,9 @@ them late, by chance or after a complaint escalates.
 
 ## What is not yet proven, and how the engagement would prove it
 
-**The quality of the model's risk call has not been measured.** The tests prove the pipeline,
-the policy and the fallbacks, not whether Haiku rates a real product's risk correctly. Phase 1 is
-built around closing that gap: products the safety team has already investigated become a
+**The paid models have not been measured, and neither have shop reviews.** The measurement used a free
+model on a laptop and owners' reports about cars. It shows that the method works, not whether Nova and
+Haiku rate a real product's risk correctly. Phase 1 is built around closing that gap: products the safety team has already investigated become a
 labelled set, and the readout reports how many confirmed hazards Smokesignal flagged (recall, the
 number that matters) and how many flags were noise (the number that matters to the team's time),
 for the model path and for the fallback path separately.
@@ -72,7 +74,7 @@ first piece of work in phase 1.
 ## Risks and open items
 
 - **The word rules are mostly English.** Reviews they cannot read are counted and shown, and the
-  model sees them, but the safety floor does not cover them.
+  model reads them one by one, but how well it does in other languages has not been measured.
 - **Tested with tens of products, not thousands.** Throughput and cache behaviour at scale are
   unverified.
 - **Costs** (~$0.004 per product) are list-price estimates, not measured spend.

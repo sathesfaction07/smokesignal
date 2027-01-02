@@ -71,8 +71,8 @@ Would eliminate per-call cost but requires hosting infrastructure (EC2, containe
 ## Verification
 
 > These were informal checks. Nothing in this repository records or reproduces them, so do not read
-> them as a measured result. [ENGAGEMENT.md](../../ENGAGEMENT.md) says how the risk call would be
-> measured properly.
+> them as a measured result. A free model was measured later, on real reports:
+> [the measurement](../ai-measurement.md). The paid ones were not.
 
 Tested with 60 products across 3 categories (electronics, toys, cosmetics):
 - Pattern grouping: Nova Micro produced 3-5 themes per product, all semantically correct

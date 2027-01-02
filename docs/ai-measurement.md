@@ -1,5 +1,9 @@
 # Measuring the AI on real reports
 
+**In short:** on 120 real reports about cars that it had never seen, the AI passed on 52 of the 60 with harm and raised 6 false alarms in the
+60 without. That reaches all three marks set beforehand. It took two rounds: the first repair raised 18 false alarms and failed.
+[The final result](#second-round-the-results) is at the end of the page.
+
 **The question.** Smokesignal's AI judges how dangerous a product is. Nobody had measured that judgement. It was built for a
 paid service, and it never reads the customers' words in full: it sees a summary made by the word rules. Does it help?
 
@@ -138,6 +142,39 @@ drops 24 of 28 without. Yes-or-no questions, a third question for the customer's
 **The rest stays as it was:** the same model, the same comparison, the same three pass marks (at least 51 of 60, at most 9 of 60, more
 right than the word rules and than the AI step from before the repairs), one run each. The blind second opinion is given before the run
 again. Published either way.
+
+## Second round: the results
+
+One run each on 1 and 2 January 2027. **The repaired step reaches all three pass marks.**
+
+| | Harm that reached a person | No harm, but a person was alerted | Right, of 120 |
+|:--|--:|--:|--:|
+| Word rules alone | 19 of 60 | 4 of 60 | 75 |
+| AI step before the repairs | 44 of 60 | 29 of 60 | 75 |
+| Repaired AI step | **52 of 60** | **6 of 60** | **106** |
+
+| Pass mark | Result | |
+|:--|--:|:--|
+| 1. At least 51 of the 60 with harm reach a person | 52 | reached, by one |
+| 2. At most 9 of the 60 without harm do | 6 | reached |
+| 3. More right than the word rules (75) and than the AI step before the repairs (75) | 106 | reached |
+
+- **The gain over both others is far more than luck.** Of the 120 reports, 33 were right only with the repaired step and 2 only with the
+  word rules. Against the AI step before the repairs it is 35 and 4.
+- **It still misses real harm:** 8 of the 60. In 6 of these the AI had first said that harm happened, and the second question talked it
+  out of that. One was a car wreck in which the airbags stayed shut. That is the price of fewer false alarms.
+- **Most false alarms now come from the word rules,** 4 of the 6. They react to words such as "overheated", and to a fire that a recall notice
+  only warns of.
+- **The second opinion agrees in general.** Going by the words alone, 57 of the 120 describe harm. The repaired step passed on 50 of them, and 8
+  of the other 63. The boxes and the second opinion agree on 115 of the 120.
+- **With 60 reports in each group the true shares are uncertain.** On other reports like these, somewhere between 76% and 93% of those with harm
+  would reach a person, and between 5% and 20% of those without.
+- **Two answers took almost an hour,** probably because the laptop went to sleep, and were given up: one of the repaired step, one of the step
+  before it. As in normal use, the word rules answered instead. Both reports are without harm and were counted right. If both had been
+  false alarms, every mark would still be reached.
+
+**What this doesn't show.** How the paid models do. How it does on shop reviews, which are shorter and mostly happy. Whether it is
+good enough for a safety team, who would have to set that mark themselves.
 
 ## A question that was dropped
 
